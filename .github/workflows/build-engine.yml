@@ -17,13 +17,13 @@ on:
       ref:
         description: "vpinball source version (branch, tag, or commit sha). Default: master"
         required: false
-        default: "master"
+        default: "standalone"
   push:
     branches: [ main ]
     paths: [ ".github/workflows/build-engine.yml" ]
 
 env:
-  REF: ${{ github.event.inputs.ref || 'master' }}
+  REF: ${{ github.event.inputs.ref || 'standalone' }}
   CC: gcc-13
   CXX: g++-13
 
