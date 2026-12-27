@@ -1,13 +1,15 @@
 name: Build VPX Standalone for Legends (RK3588, glibc 2.35)
 
-# Compiles the open-source Visual Pinball Standalone engine on Ubuntu 22.04
-# (glibc 2.35, gcc 11) so it natively matches the AtGames Legends cabinet --
-# the same approach Legends Unchained uses. No server, no DRM, no bundling.
+# Compiles the open-source Visual Pinball Standalone engine for the AtGames
+# Legends RK3588 cabinet. Built on Ubuntu 22.04 so the engine links against
+# glibc 2.35 (the cabinet's own) -- but with GCC 13, because the engine source
+# uses C++20 <format> which GCC 11 lacks. GCC version and glibc version are
+# independent: the result still needs only glibc 2.35. The newer C++ runtime
+# the compiler expects (libstdc++.so.6, libgcc_s.so.1) is shipped alongside
+# the engine; both need only glibc 2.35, so there is no glibc mixing.
 #
-# Triggers two ways:
-#   * automatically whenever this workflow file is pushed/changed, and
-#   * manually from the Actions tab ("Run workflow"), where you can type a
-#     different source version into the "ref" box.
+# Triggers automatically when this file is pushed, or manually from the
+# Actions tab ("Run workflow"), where you can type a different source version.
 
 on:
   workflow_dispatch:
@@ -22,20 +24,17 @@ on:
 
 env:
   REF: ${{ github.event.inputs.ref || 'master' }}
+  CC: gcc-13
+  CXX: g++-13
 
 jobs:
   build:
-    name: Build VPinballX rk3588 on ubuntu-22.04-arm (glibc 2.35 / gcc 11)
+    name: Build VPinballX rk3588 on ubuntu-22.04-arm (glibc 2.35 / gcc 13)
     runs-on: ubuntu-22.04-arm      # free arm64 runner; PUBLIC repo only
     steps:
-      - name: Prove the build machine is glibc 2.35 / gcc 11 (must match cabinet)
+      - name: Show build machine baseline (glibc must be 2.35 to match cabinet)
         run: |
-          echo "=== OS ===";     head -2 /etc/os-release
-          echo "=== glibc ===";  ldd --version | head -1
-          echo "=== gcc ===";    gcc --version | head -1
-          echo "=== libstdc++ symbol ceiling on this machine ==="
-          strings "$(gcc -print-file-name=libstdc++.so.6)" 2>/dev/null \
-            | grep -E '^(GLIBCXX|CXXABI)_' | sort -V | tail -6 || true
+          head -2 /etc/os-release; ldd --version | head -1
 
       - name: Install build dependencies (upstream's exact list)
         run: |
@@ -45,6 +44,16 @@ jobs:
             libwayland-egl-backend-dev libudev-dev libx11-dev libxcursor-dev \
             libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libxrandr-dev \
             libasound2-dev libgpiod-dev
+
+      - name: Install GCC 13 (engine needs C++20 <format>, absent in gcc 11)
+        run: |
+          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          sudo apt-get update
+          sudo apt-get install -y gcc-13 g++-13
+          echo "--- compilers ---"; gcc-13 --version | head -1; g++-13 --version | head -1
+          echo "--- gcc-13 libstdc++ provides up to ---"
+          strings "$(g++-13 -print-file-name=libstdc++.so.6)" 2>/dev/null \
+            | grep -E '^(GLIBCXX|CXXABI)_' | sort -V | tail -4
 
       - name: Checkout vpinball source (${{ env.REF }})
         uses: actions/checkout@v4
@@ -56,15 +65,17 @@ jobs:
         uses: actions/cache@v4
         with:
           path: external
-          key: ext-rk3588-2204-${{ hashFiles('platforms/config.sh','platforms/linux-aarch64/external.sh') }}
+          key: ext-rk3588-2204-gcc13-${{ hashFiles('platforms/config.sh','platforms/linux-aarch64/external.sh') }}
 
-      - name: Build all dependencies FROM SOURCE (this sets the glibc floor to 2.35)
+      - name: Build all dependencies FROM SOURCE with GCC 13 (glibc floor stays 2.35)
         run: BUILD_TYPE=Release ./platforms/linux-aarch64/external.sh
 
-      - name: Build the VPinballX engine for RK3588
+      - name: Build the VPinballX engine for RK3588 (GCC 13)
         run: |
           cmake -DRENDERER=BGFX -DPLATFORM=linux -DARCH=aarch64 \
-                -DCMAKE_BUILD_TYPE=Release -DBUILD_RK3588=ON -B build/Release
+                -DCMAKE_BUILD_TYPE=Release -DBUILD_RK3588=ON \
+                -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13 \
+                -B build/Release
           cmake --build build/Release -- -j"$(nproc)"
 
       - name: Collect the engine files
@@ -75,28 +86,37 @@ jobs:
           for d in assets plugins scripts docs; do
             [ -d "build/Release/$d" ] && cp -r "build/Release/$d" stage/
           done
-          ls -lhR stage | head -60
 
-      - name: ABI FIT REPORT (cabinet provides GLIBC_2.35 / GLIBCXX_3.4.29 / CXXABI_1.3.13)
+      - name: Bundle the C++ runtime the engine was built against (needs only glibc 2.35)
+        run: |
+          cp -L "$(g++-13 -print-file-name=libstdc++.so.6)" stage/libstdc++.so.6
+          cp -L "$(gcc-13 -print-file-name=libgcc_s.so.1)"  stage/libgcc_s.so.1
+          ls -l stage/libstdc++.so.6 stage/libgcc_s.so.1
+
+      - name: ABI FIT REPORT
         run: |
           R=fit-report.txt
           {
             echo "VPX engine build -- ABI fit against the AtGames Legends cabinet"
-            echo "Build ref : ${{ env.REF }}"
-            echo "Built on  : $(head -1 /etc/os-release)  /  $(ldd --version | head -1)"
-            echo "Cabinet   : GLIBC_2.35  GLIBCXX_3.4.29  CXXABI_1.3.13"
-            echo "RULE      : every 'max' below must be <= the cabinet values, or that file won't load."
+            echo "Build ref : ${{ env.REF }}   (compiler: gcc-13, system glibc 2.35)"
+            echo "Cabinet   : GLIBC_2.35   (libstdc++/libgcc are SHIPPED with the engine)"
+            echo
+            echo "KEY RULE  : for every file below, 'GLIBC' must be <= 2.35."
+            echo "            GLIBCXX/CXXABI are supplied by the bundled libstdc++.so.6,"
+            echo "            so they do NOT need to match the cabinet."
             echo
             for f in stage/VPinballX_BGFX stage/*.so stage/*.so.*; do
               [ -f "$f" ] || continue
               g=$(readelf -V "$f" 2>/dev/null | grep -oE 'GLIBC_[0-9.]+'   | sort -V | tail -1)
               x=$(readelf -V "$f" 2>/dev/null | grep -oE 'GLIBCXX_[0-9.]+' | sort -V | tail -1)
               c=$(readelf -V "$f" 2>/dev/null | grep -oE 'CXXABI_[0-9.]+'  | sort -V | tail -1)
-              printf '%-28s  GLIBC:%-9s GLIBCXX:%-11s CXXABI:%s\n' "$(basename "$f")" "${g:-none}" "${x:-none}" "${c:-none}"
+              printf '%-26s  GLIBC:%-9s GLIBCXX:%-11s CXXABI:%s\n' "$(basename "$f")" "${g:-none}" "${x:-none}" "${c:-none}"
             done
             echo
-            echo "=== External libs the engine expects at runtime (DT_NEEDED) ==="
+            echo "=== external libs the engine expects at runtime (DT_NEEDED) ==="
             readelf -d stage/VPinballX_BGFX 2>/dev/null | grep NEEDED
+            echo
+            echo "VERDICT: clean native fit if every GLIBC above is <= 2.35."
           } | tee "$R"
           cp "$R" stage/
 
