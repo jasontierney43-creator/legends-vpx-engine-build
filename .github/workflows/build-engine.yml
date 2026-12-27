@@ -1,0 +1,113 @@
+name: Build VPX Standalone for Legends (RK3588, glibc 2.35)
+
+# Compiles the open-source Visual Pinball Standalone engine on Ubuntu 22.04
+# (glibc 2.35, gcc 11) so it natively matches the AtGames Legends cabinet --
+# the same approach Legends Unchained uses. No server, no DRM, no bundling.
+#
+# Triggers two ways:
+#   * automatically whenever this workflow file is pushed/changed, and
+#   * manually from the Actions tab ("Run workflow"), where you can type a
+#     different source version into the "ref" box.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "vpinball source version (branch, tag, or commit sha). Default: master"
+        required: false
+        default: "master"
+  push:
+    branches: [ main ]
+    paths: [ ".github/workflows/build-engine.yml" ]
+
+env:
+  REF: ${{ github.event.inputs.ref || 'master' }}
+
+jobs:
+  build:
+    name: Build VPinballX rk3588 on ubuntu-22.04-arm (glibc 2.35 / gcc 11)
+    runs-on: ubuntu-22.04-arm      # free arm64 runner; PUBLIC repo only
+    steps:
+      - name: Prove the build machine is glibc 2.35 / gcc 11 (must match cabinet)
+        run: |
+          echo "=== OS ===";     head -2 /etc/os-release
+          echo "=== glibc ===";  ldd --version | head -1
+          echo "=== gcc ===";    gcc --version | head -1
+          echo "=== libstdc++ symbol ceiling on this machine ==="
+          strings "$(gcc -print-file-name=libstdc++.so.6)" 2>/dev/null \
+            | grep -E '^(GLIBCXX|CXXABI)_' | sort -V | tail -6 || true
+
+      - name: Install build dependencies (upstream's exact list)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake nasm bison zlib1g-dev libdrm-dev libgbm-dev \
+            libglu1-mesa-dev libegl-dev libgl1-mesa-dev libwayland-dev \
+            libwayland-egl-backend-dev libudev-dev libx11-dev libxcursor-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libxrandr-dev \
+            libasound2-dev libgpiod-dev
+
+      - name: Checkout vpinball source (${{ env.REF }})
+        uses: actions/checkout@v4
+        with:
+          repository: vpinball/vpinball
+          ref: ${{ env.REF }}
+
+      - name: Cache the compiled dependencies (speeds up re-runs)
+        uses: actions/cache@v4
+        with:
+          path: external
+          key: ext-rk3588-2204-${{ hashFiles('platforms/config.sh','platforms/linux-aarch64/external.sh') }}
+
+      - name: Build all dependencies FROM SOURCE (this sets the glibc floor to 2.35)
+        run: BUILD_TYPE=Release ./platforms/linux-aarch64/external.sh
+
+      - name: Build the VPinballX engine for RK3588
+        run: |
+          cmake -DRENDERER=BGFX -DPLATFORM=linux -DARCH=aarch64 \
+                -DCMAKE_BUILD_TYPE=Release -DBUILD_RK3588=ON -B build/Release
+          cmake --build build/Release -- -j"$(nproc)"
+
+      - name: Collect the engine files
+        run: |
+          mkdir stage
+          cp build/Release/VPinballX_BGFX stage/
+          cp -a build/Release/*.so build/Release/*.so.* stage/ 2>/dev/null || true
+          for d in assets plugins scripts docs; do
+            [ -d "build/Release/$d" ] && cp -r "build/Release/$d" stage/
+          done
+          ls -lhR stage | head -60
+
+      - name: ABI FIT REPORT (cabinet provides GLIBC_2.35 / GLIBCXX_3.4.29 / CXXABI_1.3.13)
+        run: |
+          R=fit-report.txt
+          {
+            echo "VPX engine build -- ABI fit against the AtGames Legends cabinet"
+            echo "Build ref : ${{ env.REF }}"
+            echo "Built on  : $(head -1 /etc/os-release)  /  $(ldd --version | head -1)"
+            echo "Cabinet   : GLIBC_2.35  GLIBCXX_3.4.29  CXXABI_1.3.13"
+            echo "RULE      : every 'max' below must be <= the cabinet values, or that file won't load."
+            echo
+            for f in stage/VPinballX_BGFX stage/*.so stage/*.so.*; do
+              [ -f "$f" ] || continue
+              g=$(readelf -V "$f" 2>/dev/null | grep -oE 'GLIBC_[0-9.]+'   | sort -V | tail -1)
+              x=$(readelf -V "$f" 2>/dev/null | grep -oE 'GLIBCXX_[0-9.]+' | sort -V | tail -1)
+              c=$(readelf -V "$f" 2>/dev/null | grep -oE 'CXXABI_[0-9.]+'  | sort -V | tail -1)
+              printf '%-28s  GLIBC:%-9s GLIBCXX:%-11s CXXABI:%s\n' "$(basename "$f")" "${g:-none}" "${x:-none}" "${c:-none}"
+            done
+            echo
+            echo "=== External libs the engine expects at runtime (DT_NEEDED) ==="
+            readelf -d stage/VPinballX_BGFX 2>/dev/null | grep NEEDED
+          } | tee "$R"
+          cp "$R" stage/
+
+      - name: Package engine for download
+        run: tar czf VPinballX-rk3588-glibc2.35.tar.gz -C stage .
+
+      - name: Upload (download from the run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: VPinballX-rk3588-glibc2.35
+          path: |
+            VPinballX-rk3588-glibc2.35.tar.gz
+            fit-report.txt
+          if-no-files-found: error
