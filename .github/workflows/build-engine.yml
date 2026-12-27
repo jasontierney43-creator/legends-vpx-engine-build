@@ -59,7 +59,14 @@ jobs:
         env: { CC: gcc-13, CXX: g++-13 }
         run: |
           cd standalone/linux-aarch64
-          BUILD_TYPE=Release ./external.sh
+          for attempt in 1 2 3; do
+            echo "=== external.sh attempt $attempt ==="
+            if BUILD_TYPE=Release ./external.sh; then echo "deps OK on attempt $attempt"; break; fi
+            echo "deps attempt $attempt failed; cleaning transient sub-dep dirs and retrying"
+            rm -rf tmp/libdmdutil-* tmp/libserum* tmp/libzedmd* 2>/dev/null || true
+            [ "$attempt" = "3" ] && { echo "deps failed after 3 attempts"; exit 1; }
+            sleep 5
+          done
 
       - name: Build VPinballX_GL for RK3588
         env: { CC: gcc-13, CXX: g++-13 }
