@@ -60,3 +60,8 @@
 - Issues seen: table small in a corner (default DESKTOP view mode) + wrong orientation (no rotation applied). Also launcher's 120s watchdog SIGKILL is abrupt -> "can't quit" until it fires (then returns to menu cleanly).
 - VPX rotation path: player.cpp uses mViewSetups[BGSet].GetRotation(w,h). VLM_WINDOW (ViewCabMode=2): landscape viewport (w>h) => (3*90 + ViewCabRotation)%360. With ViewCabRotation=180 => 90 effective (matches panel rot90). vsPrefix={ViewDT,ViewCab,ViewFSS}; BGSet=1 -> ViewCab.
 - **r19 = config-only** (VPinballX.ini, drop into vpx-table-test/data/, reuses r18 grafted engine): BGSet=1 + [TableOverride] ViewCabMode=2 + LU's exact per-table ViewCab scales + ViewCabRotation=180 (from LU vpx-ballygameshow table.ini) + BackBufferScale=0.5. Should fill the screen (window mode) AND rotate upright (90). Rotation value may need a 90/180 tweak if off -- single ini value, fast to iterate.
+
+## 2026-12-27 — r19 result + r20 config (full-screen fix)
+- r19 (ViewCabMode=2 window + ViewCabRotation=180): orientation now UPRIGHT/portrait (rotation correct), but table rendered ~quarter-size in a corner.
+- Root cause (code-confirmed RenderDevice.cpp ~1005): BackBufferScale=0.5 -> backBufferWidth/Height *= 0.5 -> m_pBackBuffer 1920x1080 while AcceleratedDisplay surface is fixed 3840x2160 -> half-size render in a corner. LU uses 0.5 because their firmware-rotated window matches; ours is the raw 3840x2160 surface.
+- **r20 = config-only:** BackBufferScale=1.000000 (full 3840x2160). Everything else = r19. Expect full-screen upright playfield. Then Phase 2 (DMD+backglass).
