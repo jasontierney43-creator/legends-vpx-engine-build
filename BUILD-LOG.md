@@ -92,3 +92,10 @@
 - Config r23: PinMAMEWindow=1 + B2SWindows=1 (so the windows render for capture) on top of r22 playfield config. screens.cfg shipped with LU-derived defaults + tuning docs.
 - Instrumentation: [atgames-view] logs the window-mode fit numbers (first 4 calls); [atgames-glue] logs first swap viewport/EGL size, first DMD frame, first backglass frame, first blit per panel -> one run shows exactly whether frames flow and where any gap is.
 - Build fix: patch_vpx.py must read/write latin-1 (ViewSetup.cpp contains a degree-symbol byte 0xb0 that broke utf-8 decode -> first instrumented build failed at the patch step). Fixed; dry-run applies all 14 edits clean.
+
+## 2026-12-28 — r24: playfield intermediate-render-target fix + Phase 2
+- Playfield was rendering small in a corner because the engine was laying the table out for the panel's raw landscape buffer while the table is portrait. Fix: the engine now renders the playfield upright into an intermediate portrait render target, then rotates it onto the physical panel using the same compositor added for the DMD and backglass. This matches the orientation the LU table view numbers are tuned for.
+- DMD + backglass: engine captures each rendered frame and composites it onto its panel.
+- Placement for all three panels is tunable at runtime via data/screens.cfg (main/dmd/bg: rotation, flip, scale, offset) -- no rebuild needed to correct offsets. Playfield orientation knob: main.rot (default 90).
+- Config r24: enables the DMD + backglass windows for capture; ViewCabRotation set to 0 (the compositor now does the physical rotation). Instrumentation logs the view-fit numbers and whether each panel's frames flow.
+- Built r24 clean; packaged + delivered vpx-p2-r24.zip (engine + launcher + config + screens.cfg).
