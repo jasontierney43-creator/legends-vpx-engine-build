@@ -49,16 +49,17 @@ jobs:
           repository: vpinball/vpinball
           ref: ${{ env.REF }}
 
-      - name: Patch stale libserum repo reference (renamed upstream -> breaks mv)
+      - name: Patch renamed libserum repo inside libdmdutil sub-build
         run: |
           python3 - <<'PYEOF'
           f="standalone/linux-aarch64/external.sh"
           s=open(f).read()
-          a="   platforms/linux/aarch64/external.sh\n"
-          fix="   sed -i 's/mv libserum_concentrate-/mv libserum-/' platforms/linux/aarch64/external.sh\n"
-          assert a in s, "anchor not found in external.sh"
-          open(f,"w").write(s.replace(a, fix+a, 1))
-          print("patched libserum mv in libdmdutil sub-build")
+          a="   cd libdmdutil-$LIBDMDUTIL_SHA\n"
+          fix=a+"   sed -i 's/mv libserum_concentrate-/mv libserum-/' platforms/linux/aarch64/external.sh\n"
+          assert a in s, "libdmdutil cd anchor not found"
+          assert s.count(a)==1, "libdmdutil cd anchor not unique"
+          open(f,"w").write(s.replace(a, fix, 1))
+          print("patched libserum mv (anchored on libdmdutil cd)")
           PYEOF
 
       - name: Cache compiled deps
