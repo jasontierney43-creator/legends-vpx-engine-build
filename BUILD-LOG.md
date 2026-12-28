@@ -99,3 +99,9 @@
 - Placement for all three panels is tunable at runtime via data/screens.cfg (main/dmd/bg: rotation, flip, scale, offset) -- no rebuild needed to correct offsets. Playfield orientation knob: main.rot (default 90).
 - Config r24: enables the DMD + backglass windows for capture; ViewCabRotation set to 0 (the compositor now does the physical rotation). Instrumentation logs the view-fit numbers and whether each panel's frames flow.
 - Built r24 clean; packaged + delivered vpx-p2-r24.zip (engine + launcher + config + screens.cfg).
+
+## 2026-12-28 — r25: playfield render-target fix + secondary-window software renderer
+- r24 result: view math now correct (portrait layout), but screen black. Two bugs found in the log: (1) the finished playfield frame wasn't landing in the intermediate texture where the compositor reads it, due to a render-target tracking mismatch after present; (2) the DMD/backglass/PinMAME windows failed to initialize because the offscreen video path has no accelerated renderer.
+- r25 fixes: (1) restore the intermediate-texture binding each frame so the engine always renders the playfield into it; added a per-frame center-pixel readback so the log says definitively whether the texture has content; (2) fall back to a software renderer for the secondary windows so they initialize and their frames can be captured.
+- Also restored the table + backglass + ROM to the stick via the bridge (they had been wiped off when the app folder was replaced during the r24 swap). Lesson: only the engine folder needs replacing between builds; leave the app folder in place so table/ROM survive.
+- Delivered engine-only zip (vpx-engine-r25.zip) to avoid touching the app folder.
