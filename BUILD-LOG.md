@@ -15,3 +15,9 @@
 - **Package:** vpx-table-test-r13.zip (184 MB) — app folder only; reuses the vpx-engine already on the stick from r12. Contains launcher (static aarch64), data/VPinballX.ini, tables/ (vpx + directb2s renamed to match), pinmame/roms/ (gs_lu4 + gs_la3).
 - **Config:** playfield left at r12 defaults; B2SWindows=1 + LU's exact coords (backglass X=5040, DMD X=3840, rot 1); PinMAMEPath -> app pinmame/.
 - **New instrumentation:** launcher dumps DRM connector inventory (status/enabled/native res per panel); engine logs each window's SDL display. Watchdog 120s (ROM boot).
+
+## 2026-12-27 — r13 result + r14 config fix
+- **r13 RESULT: real ROM table runs.** PinMAME loaded all gshw ROM files (no missing-ROM errors; gs_lu4+gs_la3 sufficient), game booted (audio heard), B2S directb2s loaded, 128x32 DMD detected. Engine + real table confirmed working.
+- **r13 screen went black** because B2SWindows=1 opened 3 separate SDL windows. Cabinet DRM inventory: playfield=eDP-1 3840x2160, backglass=DSI-2 1920x1080, DMD=DSI-1 1200x1920 — THREE SEPARATE displays. Engine runs on bare KMSDRM = ONE window only. Extra windows failed: "Could not restore CRTC" x6, "Failed to initialize window: B2SBackglass/B2SDMD/PinMAME", then "glCheckFramebufferStatus returned 0" killed the main window too.
+- **LU multi-screen clue:** LU's vpinball.log shows a NEWER engine (VPX::Window::Window, miniaudio) whose playfield window was "created on display 6" — LU's launch env exposes many SDL displays. Ours sees one. Multi-screen requires replicating LU's display environment (compositor or unified fb) — open investigation.
+- **r14 = config-only fix:** B2SWindows=0 -> single-window, real table on playfield. Shipped as VPinballX.ini alone (drop into vpx-table-test/data/, replace existing). r13 launcher/assets unchanged.
