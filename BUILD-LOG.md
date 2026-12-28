@@ -31,15 +31,8 @@
 - **Milestone:** whole approach proven end to end — our engine + real commercial ROM table + PinMAME + game ROM, server-free, on the LU-banned cabinet.
 - **Remaining:** (1) multi-screen (backglass on DSI-2, DMD on DSI-1) — needs LU's multi-display launch method (their newer engine saw many SDL displays, picked "display 6"); bare KMSDRM here = one window. (2) Build the offline Table Manager.
 
-## 2026-12-27 — DISPLAY ARCHITECTURE cracked (from Jason's own game hot-dawgs)
-- **Definitive screen map, HA9920 / 4KP** (from hot-dawgs debug-log.txt):
-  - main/playfield: connector 191, 3840x2160, **rot90**
-  - dmd:            connector 193, 1200x1920, **rot90**
-  - backglass:      connector 196, 1920x1080, rot0
-- **How the cabinet drives 3 screens:** NOT standard SDL multi-window. SDL/KMSDRM sees only ONE display (the playfield). Mechanism:
-  - Playfield = one SDL window pinned to the main connector via env `ForceConnectID=191`, rotated 90 by the cabinet's AtGames-PATCHED libSDL2 (/usr/lib/aarch64-linux-gnu, RUNPATH). Reads ForceConnectID at SDL_Init.
-  - DMD + backglass = driven OUTSIDE SDL via AtGames SDK `AtGames::openAcceleratedDisplay()` -> DRM atomic (backend "atgames-atomic-shared"), pushing images straight to connectors 193/196.
-  - AtGames env vars: ForceConnectID, ATGAMES_SCREENS_ROLES, ATGAMES_DEVICE_TYPE_ID, ATGAMES_SCREENS_CARD, SDL2_DISPLAY_PLANE_TYPE.
-  - The AtGames display code (AtGamesScreens/DisplayRoles/openAcceleratedDisplay) is compiled INTO each of Jason's games from his SDK (mini-golf-sdk). Games link stock libSDL2-2.0.so.0 + libdrm/libgbm/libEGL/libGLESv2.
-- **Why our VPX is wrong:** bundles its own stock SDL2 (ignores ForceConnectID/rotation) -> playfield sideways; never calls openAcceleratedDisplay -> DMD/backglass blank. This is exactly what LU's VPX FORK patches.
-- **Paths forward:** (1) Playfield orientation+playable: use cabinet's AtGames libSDL2 + ForceConnectID=191 (rot90) + LU Joy* input map. ABI risk if cabinet SDL < our 2.32 (instrument: log cabinet SDL version). (2) DMD+backglass: integrate AtGames openAcceleratedDisplay into VPX (LU-fork-level work; needs AtGames SDK display source from Jason's codespace).
+## 2026-12-27 — r17: 3-screen test via AtGames AcceleratedDisplay (foundation check)
+- **Decision:** full 3-screen VPX integration (user chose "all 3 screens"). Firmware SDL is 2.0.7 (too old for VPX), so the path is the AtGames SDK AcceleratedDisplay (DRM/EGL/GBM) for all screens, SDL for input only -- same approach LU's fork uses. Confirmed LU's engine source isn't in a public repo; upstream VPX + jsm174 scripts have no AtGames display code; the mechanism IS the AtGames SDK AcceleratedDisplay (present in Jason's private mini-golf-sdk).
+- **Cabinet screen map (HA9920), from hot-dawgs debug-log:** main=connector 191, 3840x2160, rot90; dmd=193, 1200x1920, rot90; backglass=196, 1920x1080, rot0. SDL/KMSDRM sees ONE display; secondary screens via AcceleratedDisplay (atgames-atomic-shared, DRM atomic). ForceConnectID pins the SDL window to Main. Cabinet runs STOCK AtGames firmware (LU batocera/RGA patches are for LU's own R-Cade OS, not applicable).
+- **IMPORTANT (privacy):** legends-vpx-engine-build is PUBLIC; AtGames SDK source must NOT be committed here. The screens test was built in the PRIVATE mini-golf-sdk repo (branch mr-legends-screens-test) via its own CI (glibc-2.26 Docker toolchain = same as Jason's shipping games).
+- **r17 = vpx-screens-test:** SDK app (apps/vpx-screens-test) using AcceleratedDisplay to fill Main blue / DMD green / Backglass magenta + white corner marker, hold 20s. Compat PASS (GLIBC_2.26, GLIBCXX_3.4.24, CXXABI_1.3.11). Build run 52211285361. Delivered vpx-screens-test-r17.zip. Purpose: prove our build drives all 3 panels before the VPX graft.
