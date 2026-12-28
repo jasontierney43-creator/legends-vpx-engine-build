@@ -100,7 +100,20 @@ jobs:
           # bundle the gcc-13 C++ runtime (needs only glibc 2.35)
           cp -L "$(g++-13 -print-file-name=libstdc++.so.6)" stage/libstdc++.so.6
           cp -L "$(gcc-13 -print-file-name=libgcc_s.so.1)"  stage/libgcc_s.so.1
-          ls -lhR stage | head -70
+          # bundle the FULL transitive closure of generic libs the cabinet lacks
+          # (exclude glibc core + Mali/GPU/display drivers, which must come from the cabinet)
+          EXCLUDE="ld-linux-aarch64.so.1 libc.so.6 libm.so.6 libdl.so.2 libpthread.so.0 librt.so.1 libresolv.so.2 libanl.so.1 libEGL.so.1 libGLESv2.so.2 libGLESv1_CM.so.1 libGL.so.1 libGLX.so.0 libgbm.so.1 libdrm.so.2 libmali.so.1 libmali.so"
+          ( cd stage
+            for f in VPinballX_GL *.so *.so.*; do [ -f "$f" ] || continue; ldd "$f" 2>/dev/null; done \
+              | awk '/=>/{print $3}' | grep -E '^/' | sort -u > /tmp/resolved.txt
+            while read -r pth; do
+              b=$(basename "$pth")
+              case " $EXCLUDE " in *" $b "*) continue;; esac
+              [ -e "$b" ] && continue
+              cp -L "$pth" . && echo "bundled transitive: $b"
+            done < /tmp/resolved.txt
+          )
+          ls -lhR stage | head -90
 
       - name: ABI FIT REPORT (cabinet = GLIBC_2.35)
         run: |
