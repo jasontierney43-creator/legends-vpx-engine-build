@@ -30,3 +30,16 @@
 - **CONFIRMED (photo):** The Bally Game Show playfield rendering full-color on the cabinet playfield, running with sound, on our from-source server-free VPinballX_GL engine. Single-window config (all secondary windows off) = clean render, no framebuffer errors.
 - **Milestone:** whole approach proven end to end — our engine + real commercial ROM table + PinMAME + game ROM, server-free, on the LU-banned cabinet.
 - **Remaining:** (1) multi-screen (backglass on DSI-2, DMD on DSI-1) — needs LU's multi-display launch method (their newer engine saw many SDL displays, picked "display 6"); bare KMSDRM here = one window. (2) Build the offline Table Manager.
+
+## 2026-12-27 — DISPLAY ARCHITECTURE cracked (from Jason's own game hot-dawgs)
+- **Definitive screen map, HA9920 / 4KP** (from hot-dawgs debug-log.txt):
+  - main/playfield: connector 191, 3840x2160, **rot90**
+  - dmd:            connector 193, 1200x1920, **rot90**
+  - backglass:      connector 196, 1920x1080, rot0
+- **How the cabinet drives 3 screens:** NOT standard SDL multi-window. SDL/KMSDRM sees only ONE display (the playfield). Mechanism:
+  - Playfield = one SDL window pinned to the main connector via env `ForceConnectID=191`, rotated 90 by the cabinet's AtGames-PATCHED libSDL2 (/usr/lib/aarch64-linux-gnu, RUNPATH). Reads ForceConnectID at SDL_Init.
+  - DMD + backglass = driven OUTSIDE SDL via AtGames SDK `AtGames::openAcceleratedDisplay()` -> DRM atomic (backend "atgames-atomic-shared"), pushing images straight to connectors 193/196.
+  - AtGames env vars: ForceConnectID, ATGAMES_SCREENS_ROLES, ATGAMES_DEVICE_TYPE_ID, ATGAMES_SCREENS_CARD, SDL2_DISPLAY_PLANE_TYPE.
+  - The AtGames display code (AtGamesScreens/DisplayRoles/openAcceleratedDisplay) is compiled INTO each of Jason's games from his SDK (mini-golf-sdk). Games link stock libSDL2-2.0.so.0 + libdrm/libgbm/libEGL/libGLESv2.
+- **Why our VPX is wrong:** bundles its own stock SDL2 (ignores ForceConnectID/rotation) -> playfield sideways; never calls openAcceleratedDisplay -> DMD/backglass blank. This is exactly what LU's VPX FORK patches.
+- **Paths forward:** (1) Playfield orientation+playable: use cabinet's AtGames libSDL2 + ForceConnectID=191 (rot90) + LU Joy* input map. ABI risk if cabinet SDL < our 2.32 (instrument: log cabinet SDL version). (2) DMD+backglass: integrate AtGames openAcceleratedDisplay into VPX (LU-fork-level work; needs AtGames SDK display source from Jason's codespace).
