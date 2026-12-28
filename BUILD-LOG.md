@@ -54,3 +54,9 @@
 - Delivered vpx-graft-r18.zip (144MB): grafted vpx-engine/ (full) + vpx-table-test/vpx-table-test.elf (r18 launcher, offscreen). Reuses existing table/roms/r15 config on stick (all secondary windows off -- Phase 1 is Main only).
 - EXPECTATION: this tests whether VPX renders the playfield THROUGH AcceleratedDisplay. Likely still sideways (rotation = Phase 1b; backbuffer currently physical 3840x2160, no rotation applied yet). DMD/backglass = Phase 2. Log (stage2.out/vpinball.log/tabletest.log) shows [atgames-glue] Main opened if the graft path activated.
 - TODO next build: add actions/cache/save@v4 if:always() so deps cache survives failed compiles (fast iteration).
+
+## 2026-12-27 — r18 result + r19 config (cabinet view + rotation)
+- **r18 RESULT (photo + log): GRAFT WORKS.** [atgames-glue] Main opened: physical 3840x2160 logical 2160x3840 rot 90. RenderDevice drawable size 3840x2160. VPX rendered the real table THROUGH AcceleratedDisplay (not SDL). SDL offscreen driver = dummy 1024x768 window (unused). Confirmed Phase 1 path end to end.
+- Issues seen: table small in a corner (default DESKTOP view mode) + wrong orientation (no rotation applied). Also launcher's 120s watchdog SIGKILL is abrupt -> "can't quit" until it fires (then returns to menu cleanly).
+- VPX rotation path: player.cpp uses mViewSetups[BGSet].GetRotation(w,h). VLM_WINDOW (ViewCabMode=2): landscape viewport (w>h) => (3*90 + ViewCabRotation)%360. With ViewCabRotation=180 => 90 effective (matches panel rot90). vsPrefix={ViewDT,ViewCab,ViewFSS}; BGSet=1 -> ViewCab.
+- **r19 = config-only** (VPinballX.ini, drop into vpx-table-test/data/, reuses r18 grafted engine): BGSet=1 + [TableOverride] ViewCabMode=2 + LU's exact per-table ViewCab scales + ViewCabRotation=180 (from LU vpx-ballygameshow table.ini) + BackBufferScale=0.5. Should fill the screen (window mode) AND rotate upright (90). Rotation value may need a 90/180 tweak if off -- single ini value, fast to iterate.
