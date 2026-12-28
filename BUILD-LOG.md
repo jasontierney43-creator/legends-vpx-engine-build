@@ -36,3 +36,13 @@
 - **Cabinet screen map (HA9920), from hot-dawgs debug-log:** main=connector 191, 3840x2160, rot90; dmd=193, 1200x1920, rot90; backglass=196, 1920x1080, rot0. SDL/KMSDRM sees ONE display; secondary screens via AcceleratedDisplay (atgames-atomic-shared, DRM atomic). ForceConnectID pins the SDL window to Main. Cabinet runs STOCK AtGames firmware (LU batocera/RGA patches are for LU's own R-Cade OS, not applicable).
 - **IMPORTANT (privacy):** legends-vpx-engine-build is PUBLIC; AtGames SDK source must NOT be committed here. The screens test was built in the PRIVATE mini-golf-sdk repo (branch mr-legends-screens-test) via its own CI (glibc-2.26 Docker toolchain = same as Jason's shipping games).
 - **r17 = vpx-screens-test:** SDK app (apps/vpx-screens-test) using AcceleratedDisplay to fill Main blue / DMD green / Backglass magenta + white corner marker, hold 20s. Compat PASS (GLIBC_2.26, GLIBCXX_3.4.24, CXXABI_1.3.11). Build run 52211285361. Delivered vpx-screens-test-r17.zip. Purpose: prove our build drives all 3 panels before the VPX graft.
+
+## 2026-12-27 — r17 SUCCESS: all 3 screens driven by our build (photo + log)
+- **CONFIRMED (photo + screens-test.log):** Main=blue, DMD=green, Backglass=magenta all rendered via AcceleratedDisplay from our own build. Foundation proven.
+- Detected topology on the cabinet (auto; ATGAMES_DEVICE_TYPE_ID=HA9920 set by firmware):
+  - Main      conn id=191  physical 3840x2160  rot90  -> logical 2160x3840 (portrait)
+  - Dmd       conn id=193  physical 1200x1920  rot90  -> logical 1920x1200
+  - Backglass conn id=196  physical 1920x1080  rot0   -> logical 1920x1080
+  - Marquee   not available
+- All 3 surfaces opened at 60Hz, held 20s, clean exit. GREEN LIGHT for VPX integration.
+- **Next (Phase 1):** graft AcceleratedDisplay into VPX for the Main playfield (render into the Main surface, logical 2160x3840, rot90), SDL input-only. Then Phase 2: DMD (193) + backglass (196). Integration work happens in the PRIVATE mini-golf-sdk / a private VPX fork build (never commit AtGames SDK or the wiring to this public repo).
