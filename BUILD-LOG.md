@@ -25,3 +25,8 @@
 ## 2026-12-27 — r14 result + r15 config
 - **r14 (B2SWindows=0) still black.** Config applied correctly (B2S window gone), but engine opened a separate PinMAME DMD window ("Register window: PinMAME" -> "Failed to initialize window: PinMAME" -> glCheckFramebufferStatus 0). Game Show is a 128x32 DMD game; the PinMAME DMD window has its own enable, independent of B2SWindows.
 - **r15 = config-only:** disable ALL secondary windows (PinMAMEWindow, FlexDMDWindow, B2SWindows, PUPWindows, PUPDMDWindow, PUPFullDMDWindow, DMDServer = 0). Leaves only the playfield window. Shipped as VPinballX.ini (replace in vpx-table-test/data/).
+
+## 2026-12-27 — r15 SUCCESS: real ROM table renders on the cabinet
+- **CONFIRMED (photo):** The Bally Game Show playfield rendering full-color on the cabinet playfield, running with sound, on our from-source server-free VPinballX_GL engine. Single-window config (all secondary windows off) = clean render, no framebuffer errors.
+- **Milestone:** whole approach proven end to end — our engine + real commercial ROM table + PinMAME + game ROM, server-free, on the LU-banned cabinet.
+- **Remaining:** (1) multi-screen (backglass on DSI-2, DMD on DSI-1) — needs LU's multi-display launch method (their newer engine saw many SDL displays, picked "display 6"); bare KMSDRM here = one window. (2) Build the offline Table Manager.
