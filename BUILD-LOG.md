@@ -46,3 +46,11 @@
   - Marquee   not available
 - All 3 surfaces opened at 60Hz, held 20s, clean exit. GREEN LIGHT for VPX integration.
 - **Next (Phase 1):** graft AcceleratedDisplay into VPX for the Main playfield (render into the Main surface, logical 2160x3840, rot90), SDL input-only. Then Phase 2: DMD (193) + backglass (196). Integration work happens in the PRIVATE mini-golf-sdk / a private VPX fork build (never commit AtGames SDK or the wiring to this public repo).
+
+## 2026-12-27 — r18: first GRAFTED engine built (VPX + AtGames AcceleratedDisplay)
+- Phase 1 graft COMPILED. VPinballX_GL now has the AtGames display layer baked in (atgames-glue strings + AcceleratedDisplay symbols present). Built privately (mini-golf-sdk branch mr-legends-screens-test, run 52217194188, after AtGamesHelpers.h copy fix). All libs <= GLIBC 2.35.
+- Graft (Phase 1, Main only): RenderDevice.cpp context/makeCurrent/swap/drawable-size/delete-context redirected to AtGamesGlue (AcceleratedDisplay Main) when active; SDL GL kept as non-standalone fallback. SDL stays for input. Launcher sets SDL_VIDEODRIVER=offscreen so SDL never grabs DRM (AcceleratedDisplay owns it).
+- Removed transitively-bundled libGLdispatch.so.0 (would shadow cabinet Mali GL). Dereferenced 34 symlinks.
+- Delivered vpx-graft-r18.zip (144MB): grafted vpx-engine/ (full) + vpx-table-test/vpx-table-test.elf (r18 launcher, offscreen). Reuses existing table/roms/r15 config on stick (all secondary windows off -- Phase 1 is Main only).
+- EXPECTATION: this tests whether VPX renders the playfield THROUGH AcceleratedDisplay. Likely still sideways (rotation = Phase 1b; backbuffer currently physical 3840x2160, no rotation applied yet). DMD/backglass = Phase 2. Log (stage2.out/vpinball.log/tabletest.log) shows [atgames-glue] Main opened if the graft path activated.
+- TODO next build: add actions/cache/save@v4 if:always() so deps cache survives failed compiles (fast iteration).
