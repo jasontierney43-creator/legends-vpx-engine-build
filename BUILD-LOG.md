@@ -65,3 +65,9 @@
 - r19 (ViewCabMode=2 window + ViewCabRotation=180): orientation now UPRIGHT/portrait (rotation correct), but table rendered ~quarter-size in a corner.
 - Root cause (code-confirmed RenderDevice.cpp ~1005): BackBufferScale=0.5 -> backBufferWidth/Height *= 0.5 -> m_pBackBuffer 1920x1080 while AcceleratedDisplay surface is fixed 3840x2160 -> half-size render in a corner. LU uses 0.5 because their firmware-rotated window matches; ours is the raw 3840x2160 surface.
 - **r20 = config-only:** BackBufferScale=1.000000 (full 3840x2160). Everything else = r19. Expect full-screen upright playfield. Then Phase 2 (DMD+backglass).
+
+## 2026-12-27 — r20 corrected: 1080p render, upscaled to fill (Jason: 1080p = default)
+- r19 proved rotation correct (upright). BackBufferScale=0.5 alone -> quarter-size corner (buffer 1920 in fixed 3840 surface, no upscale).
+- Jason: games run best at 1080p -> default. Correct VPX way to render 1080p but FILL a 4K surface:
+  BackBufferScale=1.0 (output buffer = full 3840x2160) + AAFactor=0.5 (scene renders 1920x1080) + Sharpen=1 (enables AAfactor<1 upscaler; player.cpp:3660 useUpscaler = AAfactor<1 && !stereo && (FXAA||sharpen); PostProcAA true when non-stereo).
+- Net: 3D scene at 1080p (perf), upscaled to full panel. Native 1:1 on HDP (1080p panel). Config-only (reuses r18 grafted engine). Next: Phase 2 DMD+backglass.
