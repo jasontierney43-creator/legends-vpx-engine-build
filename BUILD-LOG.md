@@ -124,7 +124,7 @@
 - We already match LU on every expensive-feature toggle: ambient occlusion off, playfield + screen-space reflections off, bloom forced off, ball shadows/refraction off, sync off, texture cap 3072, FXAA on, sharpen off. No hidden quality/perf setting we were missing.
 - **Fixed a real bug:** our per-table Game Show `AAFactor` was `0.5` — on a 1080p render surface that is a 540p scene (blurry, and it would have flattered the FPS reading). Set to `1.0` to match LU. The global `VPinballX.ini` was already `1.0`.
 - **7.1 surround:** LU runs plain stereo (their 3D-sound setting is off). Strong signal that 7.1 is not available on this cabinet's audio path. To be confirmed by logging the actual audio device/channel count before concluding — not assumed.
-- **Provenance note:** our per-table Game Show file currently carries LU's exact camera/view tuning — it was used as a scaffold to get the table upright during the orientation fight. For the Table Manager product we will derive our own per-table camera (same method, our own values) rather than ship LU's numbers.
+- **Config provenance:** our per-table Game Show file carries LU-derived camera/view tuning, and that's fine — sharing cabinet configs to get VPX tables running well is normal community practice. The Table Manager can ship known-good per-table configs (community/LU-derived) as baselines. The boundaries we hold are engine code, DRM, and their server — not INI tuning values.
 
 ### How LU reaches 60fps + PUP + 1080p→4K (deciphered from their public config + platform facts)
 - Their recipe, all at once on Game Show (their own file targets 60fps): render the scene at 1080p, hardware-scale to 4K, run PUP packs, hold 60.
