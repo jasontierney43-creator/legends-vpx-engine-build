@@ -154,3 +154,12 @@
 - **Reverted AAFactor to 0.5** (per-table + global) on the stick, config-only, verified on-stick. Restores the ~24-40 fps 1080p-scene path. No rebuild.
 - Why 24-40 and not 60 at AAFactor=0.5: only the SCENE pass is 1080p; post-processing and final output still run at the 4K backbuffer. LU reaches 60 by making the ENTIRE backbuffer 1080p (BackBufferScale=0.5) and letting the display plane scale 1080p->4K (their KMSPlaneDriven). Panel being 4K-only confirms plane-scale (path b) is the route to 60.
 - Next (r33): drafted plane-scale change + BackBufferScale=0.5 (LU's everything-at-1080p recipe), fully instrumented (GBM/EGL surface size created, SRC/CRTC rects, atomic-commit success/fail, plane id/type, render res, FPS), with a safe fall-back to 4K-native if the plane can't scale.
+
+## 2026-12-29 — r33 built + delivered: plane-scale (1080p surface -> 4K CRTC)
+- Implemented the plane-scale path in the display layer: the Main render surface is created at 1080p while the CRTC stays at the panel's native 4K mode, and the plane's SRC(1080p)->CRTC(4K) hardware-scales at scan-out. Correction to the earlier plan: did NOT use BackBufferScale=0.5 — instead the surface itself is 1080p, so VPX renders its whole pipeline (scene + post + output) at 1080p natively (BackBufferScale=1.0, AAFactor=1.0 = true 1080p). Cleaner than the backbuffer route; the panel being 4K-only is handled entirely by the plane.
+- Config escape hatch (no rebuild): screens.cfg main.res = native forces 1:1 (surface = mode = 4K) = r32 behavior; main.res = 1080 (default) enables the plane-scale.
+- Auto-fallback: if the plane-scale open fails, the glue retries native 1:1 (4K). The present path logs the SRC/CRTC rects, plane id/type, and commit result so a scaling failure is fully diagnosable in one run.
+- Instrumentation markers in the binary: PLANE-SCALE (open), present ok ... scaling=yes/no (first frame), plus the carried mode-list logging, crash handler, plunger, FPS counter.
+- Hardware basis: LU runs plane-scaling on this exact cabinet (HA9920 4KP), so the primary plane is known to scale — this is not a gamble.
+- Delivered direct to stick via the bridge (no download): wrote VPinballX_GL to external/vpx-engine/, re-read and confirmed md5 matches the r33 build; set AAFactor=1.0 (per-table + global) for the 1080p surface. Only the engine binary differs from r32; all other engine files unchanged.
+- Re-test pending: expect Main opened at physical 1920x1080 and present ... scaling=yes; watch the FPS trace for ~60.
