@@ -138,3 +138,11 @@
 ### Next
 - Cabinet test r32 (1080p mode + `AAFactor=1`): read the mode-list log, the actual resolution opened, and real gameplay FPS. If a 1080p mode exists and FPS climbs toward 60, path (a) wins and the plane-scale change is unnecessary; if not, apply the drafted plane-scale change (path b).
 - Then: confirm 7.1 feasibility by logging the audio device; map the remaining nudge buttons; pin the intermittent hard crash (r32 carries a crash-backtrace handler).
+
+## 2026-12-29 — r32 cabinet test was invalid: stick was running r31, not r32 (caught + fixed)
+- First r32 cabinet test showed no frame-rate improvement (slightly worse). Checked the build before trusting the result.
+- **Root cause (verified by md5, not timestamps):** the engine on the stick (`external/vpx-engine/VPinballX_GL`) was byte-identical to the r31 build. The r32 zip delivered earlier was correct (different binary, all r32 markers present) — it just never reached the stick. Cached/stale download-or-extract, the failure mode the new-build-name rule guards against.
+- Confirmed from the run log: Main opened at physical 3840x2160 (4K), and r32's mode-list / resolution-request lines were absent — so the test measured r31 at 4K again (same path as before; "worse" is run-to-run variance, nothing regressed).
+- **Fix:** with the drive connected, wrote r32's `VPinballX_GL` straight to `external/vpx-engine/` through the bridge (no download, no extract). Only that one file differs r31->r32; the other 233 engine files are byte-identical. Re-read the on-stick binary afterward and confirmed its md5 matches r32, with all r32 markers present.
+- **Process note:** when the drive is connected, deliver engine updates by direct bridge write + on-stick md5 verify rather than download-zip-extract — it removes the cached-download risk entirely.
+- Re-test pending: r32 will log the panel's mode list, the actual resolution opened, and FPS.
