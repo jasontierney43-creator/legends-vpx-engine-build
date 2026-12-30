@@ -177,3 +177,13 @@
 - These panels are ALREADY on hardware planes at output (present ok plane=74/94); the cost was content capture+upload, not the plane. So this throttles the capture rather than adding a new plane.
 - Delivered direct to stick (engine binary md5 31270e6d..., verified on-stick) + screens.cfg updated with bg.maxfps=20, dmd.maxfps=30 and a corrected main.res comment (plane-scale, not mode-request).
 - Re-test pending. If still short of 60: lower bg.maxfps (e.g. 10) on the stick, and/or set PinMAMEWindow=0 + B2SWindows=0 to isolate playfield-only FPS (tells us secondaries vs playfield is the remaining cap). Deeper option if playfield-bound: reduce playfield render cost; if still secondary-bound, move secondaries off the software renderer / hardware video.
+
+## 2026-12-29 — button mapping: ground-truth pass (method correction)
+- Process note: stop mapping buttons from assumptions. Check the SDK and LU's actual settings FIRST, then confirm against the cabinet button log. Several wasted cabinet trips came from carrying assumed raw codes forward.
+- Jason-confirmed WORKING (ground truth): left flipper (raw 13), right flipper (raw 5), start (raw 9), home/credit (raw 12), one nudge (JoyLTiltKey=8 -> raw 7). WRONG / unmapped: rewind (exit), left nudge, forward nudge.
+- What SDK + LU actually provide (checked both):
+  - The cabinet keeps its own key-mapping file on internal storage (not the stick) that is the authoritative source for the rewind code; it isn't reachable from here. Its button-fallback covers rewind/home/start/back only -- not the nudges.
+  - LU drives nudge from the cabinet accelerometer, not from buttons, so LU's config has no nudge-button codes to copy.
+  - Conclusion: raw codes for the rewind and nudge BUTTONS are not available from either source; ground truth for them is the on-cabinet button log.
+- Interim fix (config-only, no rebuild): JoyExitGameKey = LongPress:10 (long-press START, a confirmed button) so quit works without the rewind code. The broken rewind exit (LongPress:15 -> raw 14) was an assumed code that isn't a real button. Nudge keys left unchanged (JoyLTiltKey=8 stays) so the working nudge isn't broken.
+- A working exit also fixes the log-wipe: clean exit + safe eject retains the log (power-off was losing the unsynced file). Next run: press rewind, left nudge, forward nudge in order (3x each) up front; the surviving log gives their raw codes -> set them config-only.
