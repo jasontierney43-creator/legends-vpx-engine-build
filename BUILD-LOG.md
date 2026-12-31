@@ -431,3 +431,12 @@
 - fps through the engine copy routine: 60 @0/36 iters, 53 @73, 36 @109, down to ~16 @256 -- same curve; copy adds negligible cost, overlap holds.
 - Residual (unchanged): VPX fills g_mainFbo via its own auto-rotate, only confirmable when VPX runs -> keep the engine transform cfg-tunable (ring.*) for one dial if VPX's orientation differs from the harness's upright content.
 - NEXT: engine port -- change AtGamesGlue.cpp ring branch from the straight copy (rotDeg=0) to rotDeg=270/flipX=0/flipY=0, exposed as cfg keys ring.rot/ring.flipx/ring.flipy (default 270/0/0). New engine build; app #1 untouched. Awaiting Jason's go on the change-list.
+
+## 2026-12-31 (afternoon) — engine r54 built + deployed: ring content-into-slot fix (first real-table ring test)
+- Engine r54 (fork build, Actions run 53025881125, 9m55s): VPinballX_GL md5 a471eef429c12df5f175cc4202534272, 14,816,944 bytes, max GLIBC_2.34 (SAME profile as known-good r34 -> cabinet runs it), ring-transform + HOME x3 exit both confirmed in the binary (strings).
+- SOURCE CHANGE (AtGamesGlue.cpp only): ring branch straight copy (rotDeg=0, the r50/r51 double/mirror) -> rotDeg=g_ringRot/flipX=g_ringFlipX/flipY=g_ringFlipY, defaults 270/0/0, exposed as screens.cfg ring.rot/ring.flipx/ring.flipy. Value proven by app #2 r5 using this exact drawTexturedQuad routine. Direct path, FBO creation, DMD/backglass, present mechanism all byte-identical.
+- DEPLOY (option A, Jason's choice -- into app #1's slot with backups; app #1's r34 restorable):
+  * BACKED UP on stick: vpx-engine/VPinballX_GL.r34bak = 31270e6d (the r34 that was live); vpx-table-test/data/screens.cfg.r34bak = df1d2578 (baseline). (VPinballX_GL.r50 backup also still present.)
+  * DEPLOYED on stick (all md5-verified ON THE STICK): vpx-engine/VPinballX_GL = r54 a471eef4; vpx-table-test/data/screens.cfg = f0b82a4c (main.fbo=1, present.pipeline=1, present.nonblock=1, ring.rot=270/flipx=0/flipy=0, LOCKED: fps.osd=0/present.infence=0/present.directscanout=0). VPinballX.ini unchanged = b7d8b7b7.
+- RESTORE TO r34 BASELINE: copy VPinballX_GL.r34bak -> VPinballX_GL and screens.cfg.r34bak -> screens.cfg.
+- PENDING cabinet run: first real VPX table (Bally Game Show ROM) through the ring. Expect single + upright playfield; watch [atgames-fps] for real-table fps and [atgames-glue] ring copy transform line. If orientation off (VPX auto-rotate differs from harness), dial ring.* (cfg-only). Exit = HOME x3.
