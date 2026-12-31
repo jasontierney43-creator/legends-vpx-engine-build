@@ -487,3 +487,9 @@
 ### CONVERGENCE / direction
 - The ringflush result + the LU RE agree: ring architecture is correct; the double is the manual buffer->scanout handoff; LU's fix is the GBM-producer path (driver-managed), not a glFinish.
 - REAL FIX (keeps ~41fps, replaces glFinish): move our ring slots from hand-rolled gbm_bo_create+EGLImageKHR+FBO to the canonical gbm_surface + eglSwapBuffers + gbm_surface_lock_front_buffer path (or add proper dma-buf cache maintenance). This IS the "build it the LU way" that Jason proposed — now evidence-based, not a guess. Decision pending: implement as app #3 (clean, LU-arch) vs fold into the engine.
+
+## 2026-12-31 (evening, cont.) — orientation pinned to ring.rot=0; coherency fix holds (single, under load)
+- ring.rot=180 test (ringflush=1): SINGLE clean playfield under load (coherency fix confirmed again) BUT upside-down (flippers at top). My "180, not a guess" call was wrong — the physical mount inverted the sense; it was effectively 50/50 and I picked wrong (Jason called it).
+- ORIENTATION now pinned by TWO real-table points (no longer reasoning): ring.rot=270 => flippers LEFT (90 off); ring.rot=180 => UPSIDE DOWN (180 off). Both => correct = ring.rot=0 (flippers bottom). 180 from upside-down = 0; 270 + the other 90 = 360 = 0. Agree.
+- Prepped cfg: ring.rot=0, ringflush=1 kept, all else intact (md5 db42c4bd). NOT yet on stick — drive was in the cabinet (folder not accessible). Deploy + verify-on-stick pending drive reattach to the PC.
+- Coherency status unchanged: ringflush=1 (glFinish) is the diagnostic that holds the single image; real fix = drive the existing SDK gbm_surface path (already used by the direct/main.fbo=0 path: gbm_surface_create+eglCreateWindowSurface+gbm_surface_lock_front_buffer at AcceleratedDisplay.cpp ~1349/1370/1489) NON-BLOCKING, instead of the hand-rolled gbm_bo+EGLImage+FBO ring (~733-837). Spec next.
