@@ -236,3 +236,168 @@
 - Net: we have now matched every VISIBLE reference-engine parameter -- XR24 format, LINEAR layout, 4 scanout slots, modifier-aware framebuffer, clean non-blocking plane commit -- and our own gbm_bo + dma_buf EGLImage buffers still do not scan out on this Mali/libmali, even for a plain clear. The CPU/GPU overlap itself works (30->40fps); the only unsolved piece is the GPU->display hand-off for self-allocated buffers, and the remaining difference from the reference engine is its owned-EGL buffer mechanism, which is not exposed in its logs and whose source/binary are not available to us (binary is DRM-protected; using it is out of scope).
 - Decision: 60fps parked (not abandoned). Shipped state = solid 30fps (present.pipeline off), a complete working engine (3 screens, correct orientation, buttons, exit). All pipeline instruments remain in the engine behind default-off toggles (present.pipeline, present.asyncflip, diag.gpufinish, diag.ringclear, present-split logging) for a future attempt if new information surfaces.
 - Architecture note (verified): the reference per-table .elf is a Go DRM launcher/wrapper, not the engine; it execs a separate VPinballX_GL-<ver>-alp4k engine binary that lives with the main app on the thumb drive (External Apps model), DRM-locked to signed tables.
+
+## 2026-12-30 (eve) — LOCKED-SETTINGS registry + overlay double-playfield re-tripped
+- Problem: the "double playfield" returned while chasing 60fps. Burned several cabinet runs re-testing BackBufferScale (0.5 vs 1.0) and the ring (present.pipeline on/off) — all a dead end. Ground truth this run: VPX renders ONE playfield (FBO fill bbox = single, full 1920x1080); the ring OFF still doubled; the test-pattern path was clean. So the duplicate is added in the on-screen path, not the render or the ring.
+- Root cause (already documented at r37, 2026-12-30): the on-screen FPS overlay. It rebinds the physical surface + changes GL state in VPX's shared context -> "stale top / live bottom" double playfield. It was re-enabled this session to watch FPS while tuning, which re-introduced the exact bug r37 had solved.
+- Fix (config-only, no rebuild): fps.osd = 0. FPS is read from the [atgames-fps] log instead of the overlay. present.pipeline restored to 1 (the known-good ~40fps overlap). Same engine (r50, md5 c40c19ac...). This returns to the confirmed-good state: 3 screens correct, playable, ~40fps.
+- PROCESS FIX (Jason's call): settings that reintroduce a solved bug are now marked LOCKED in a header block at the top of screens.cfg (travels with the file) AND here:
+  * fps.osd = 0           LOCKED — =1 => double playfield (overlay corrupts shared GL context). r37 + this entry.
+  * present.infence = 0   LOCKED — =1 => cabinet hard-crash/reboot (display driver can't take a handed-off in-fence). r52.
+  * present.directscanout = 0  LOCKED — =1 => blank/mirrored playfield; self-allocated scanout buffers don't display on this GPU. r42-r51.
+  * present.pipeline = 1  SAFE/GOOD — ring overlap ~40fps, no image bug (=0 => ~30fps).
+  * BackBufferScale 0.5 gives NO fps gain (render is not pixel-bound, r38) — keep 1.0.
+- Rule going forward: before changing any present.*/fps.*/display setting to chase fps, check the LOCKED list first. Do not re-test a LOCKED setting without a new reason recorded here.
+
+## 2026-12-30 (eve) — engine MISMATCH on stick found; restored proven r40 baseline
+- CRITICAL: mid-debug, md5 of the engine actually on the stick was 0abf6f74... (14,837,728 bytes) — matches NONE of our builds (not r40/r50/r51/r52). An unknown binary had replaced the r50 (c40c19ac) we believed was running. This likely polluted tonight's results: config reasoning assumed r50's code while an unverified binary ran. Lesson: md5-verify the engine on EVERY delivery AND before trusting any cabinet result, not just after a write.
+- Decision: stop tuning against an unknown binary. The double-playfield rides with the r50 "landscape-FBO + straight copy" change (60-chase); the proven single-playfield path is the PORTRAIT FBO + rotate-blit from r34-r40 (BUILD-LOG r37: "Baseline playfield now renders correctly"). Restored r40 (md5 17bb2897, 14,830,976 bytes) — portrait FBO, no ring code, most-instrumented of the good builds (diag.gpufinish + present-split).
+- Config pairing (already on stick): main.fbo=1 (r40 portrait-FBO path), main.res=1080 (plane-scale 1080p->4K), main.rot=90, fps.osd=0 (LOCKED). r40 has no present.pipeline code so that line is ignored. Expect: single correct playfield on all 3 screens, ~30fps. 60 to be re-chased later WITHOUT the landscape FBO.
+- Pending: Jason to confirm single playfield on cabinet.
+
+## 2026-12-30 (eve) — RESTORED r45 as the known-good baseline (from conversation review)
+- Went back through the actual conversation (not the summary) at Jason's direction. Ground truth recovered:
+  * The confirmed WORKING state was r45 engine (md5 f2ed9fe5) with present.pipeline=0 (ring OFF). Jason's words that session: "working table... solid 30fps playfield with everything working." All 3 screens, single, correct.
+  * r45 is portrait-FBO + rotate-blit + XR24 LINEAR (r44/r45 format fix kills the stride shear) + srcTopDown=true (r30 fix kills the mirror). So r45 is single, correct, NOT mirrored.
+  * The ring (present.pipeline=1) is what went BLANK on r45 — not doubled. Ring off = the good 30fps path.
+  * The mirrored "...758" image was a SEPARATE earlier (pre-r30) build, not r45. Don't conflate.
+  * The DOUBLE playfield came in later with r50's LANDSCAPE-FBO + straight-copy change (60-chase). That change is the culprit, confirmed by Jason: "comes back when you chase 60."
+  * Also confirmed earlier (turn ~390): DMD/backglass secondary rendering caused flicker; r34 throttle + r30 fix tamed it. r45 runs them throttled (dmd.maxfps=30, bg.maxfps=20).
+- Deployed: engine f2ed9fe5 (r45) + screens.cfg {main.fbo=1, present.pipeline=0, present.directscanout=0, present.infence=0, main.flipx=0, main.flipy=0, main.rot=90, main.res=1080, fps.osd=0, dmd.maxfps=30, bg.maxfps=20}. Both md5/verified on stick.
+- BASELINE LOCK (engine+config are a SET; never split): r45 f2ed9fe5 + the config above = single correct 3-screen playfield, ~30fps. Any 60 attempt starts from here and must NOT reintroduce the landscape FBO (r50) or the ring display path (blank on this Mali).
+- Pending: Jason to confirm single correct playfield.
+
+## 2026-12-30 (eve) — ✅ CONFIRMED-GOOD BASELINE (Jason: "single render screen in the correct orientation")
+- After a long night of failed attempts, Jason confirmed a SINGLE, correct-orientation playfield with this COMPLETE MATCHED TRIO. Deployed and md5-verified on stick together:
+  * Engine:        r34  md5 31270e6d3fc7297f4bac9add523d3659  (pre-ring)
+  * screens.cfg:   md5 df1d2578fb3bf30422ca68bdd7f5bdc1   (KEY: main.fbo = 0)
+  * VPinballX.ini: md5 b170d6eddf0fe14f9750b51a233ea774
+- THE ROOT-CAUSE LESSON (what cost the whole night): the FBO blit (main.fbo=1) is the source of every mirror / shear / double-playfield symptom. VPX renders a correct, full-screen playfield STRAIGHT to the panel on its own (direct render, main.fbo=0, plane-scales 1080p->4K). The FBO blit was "a wrong overlay on top of it" (per the r34 config's own comment). Direct render = no blit = nothing to mirror, shear, or double.
+- WHY r45/r50 kept failing tonight: both are ring-era engines whose render is GATED behind the FBO (main.fbo=0 -> black), so they FORCE the broken FBO-blit path. r50 additionally switched to a landscape FBO (the doubling). The exact ini that once matched r45's FBO path is not intact in saved files, so r45 could not be reproduced clean.
+- LOCKED / DO-NOT-SPLIT: these three files are a SET. Do not mix an engine from one era with configs from another (that produced the mirror+shear repeatedly tonight). FPS here is ~20 (r34 pre-ring, plane-scale). 
+- FUTURE 60-CHASE RULE: must keep main.fbo=0 (direct render) OR solve the FBO-blit correctly in a rebuild FIRST (verified single on cabinet) before any ring/landscape work. Do NOT reintroduce main.fbo=1 blit, the landscape FBO (r50), the ring display path (blank on this Mali), in-fence (crashes), or the fps.osd overlay (corrupts) — see earlier LOCKED-settings entries.
+- Open item (not tonight): regain the ~30fps (r45) and 60 goal from THIS baseline, via a clean rebuild that keeps direct render. Jason's time on the cabinet is done for tonight.
+
+## 2026-12-30 (eve) — baseline refined r34 -> r40 (same image, adds the exit)
+- r34 rendered the single correct playfield but PREDATES the HOME x3 force-quit (added r36), so there was no working exit — unusable as a daily baseline.
+- Verified in source: r40's direct-render path (main.fbo=0 -> skip FBO blit -> swapAcceleratedDisplay) is byte-identical logic to r34's, so r40 renders the SAME correct single playfield. r40 also has the HOME x3 exit ([atgames-exit] HOME x3 -> exit(0)).
+- NEW LOCKED BASELINE (matched set):
+  * Engine:        r40  md5 17bb289703ac66135672d546053d18c7  (direct-render + HOME x3 exit)
+  * screens.cfg:   main.fbo=0, main.res=1080, main.rot=90, flips=0, dmd.maxfps=30, bg.maxfps=20, fps.osd=0, flip.enable=0, present.nonblock=1, diag.gpufinish=0
+  * VPinballX.ini: md5 b170d6eddf0fe14f9750b51a233ea774
+- KEY: main.fbo=0 (direct render) stays. The FBO blit (main.fbo=1) is the mirror/shear/double source — never re-enable without a verified rebuild. Exit = press HOME 3x quickly.
+- Pending: Jason to confirm r40 renders single+correct AND HOME x3 exits.
+
+## 2026-12-30 (eve) — image-safe FPS candidate on the direct-render baseline (for one cabinet test)
+- Assignment (Jason): build that improves FPS without new image failures/double playfields; + working/broken timeline (TODAY-TIMELINE.md); + cross-platform FPS checklist (VPX-FPS-CHECKLIST.md).
+- Finding from the checklist: we ALREADY have every major standard VPX lever (AO/reflections/bloom/supersampling off, 1080p render). Not missing low-hanging fruit. The deep bottleneck (CPU/GPU serial present, ~30fps) needs overlap the ring can't display on this Mali — so 60 is not reachable by settings.
+- The one image-safe lever that moves our number: harder secondary (DMD/backglass) capture throttle — it's half the ~12ms CPU prep in the serial budget, and touches only capture rate (never render/display), so it cannot double/mirror/fail the image.
+- CANDIDATE (deployed + md5-verified, matched set):
+  * Engine: r40 17bb289703ac66135672d546053d18c7 — UNCHANGED (direct render main.fbo=0 + HOME x3 exit) → image stays the confirmed-good single correct playfield.
+  * screens.cfg: main.fbo=0, bg.maxfps=10 (was 20), dmd.maxfps=20 (was 30), fps.osd=0. ← the FPS lever.
+  * VPinballX.ini: view/camera settings BYTE-IDENTICAL to confirmed-good (ScreenPlayer 0/8/90, ViewCabMode=2, ViewCabRotation=180) so image can't change; ADDED image-safe perf toggles (MSAASamples=0, BallTrail=0, RaytracedBallShadows=0, DynamicAO=0, MaxPrerenderedFrames=0, MaxTexDimension=3072); FIXED button map (JoyExitGameKey=LongPress:10, JoyLTiltKey=15, JoyRTiltKey=8, JoyCTiltKey=1, JoyPauseKey=7).
+- Expectation: image unchanged (view settings identical, direct-render path untouched); FPS improves from the throttle. Realistic landing ~mid-30s (in the 30-40 target); not guaranteed. Confirm on cabinet: image still single+correct AND FPS (read from [atgames-fps] log, overlay stays off).
+- NOT done (would break image or not reachable): the ring/overlap (blank on Mali), landscape FBO (double), in-fence (crash), fps.osd overlay (double). 60fps remains blocked on the present-overlap problem.
+
+## 2026-12-30 (eve) — CORRECTION: ring scanout buffers DO display (red-screen r48 supersedes r46/r47)
+- The r42–47 entries concluded "our own gbm_bo/dma_buf ring buffers don't scan out on this Mali" based on r46's solid-red test showing BLACK. THAT CONCLUSION IS WRONG — superseded by r48.
+- r46 was a FALSE NEGATIVE: main.fbo=0 gated out the entire ring-render block, so the red clear never executed. Black = nothing drawn, not a display failure.
+- r48 (corrected, main.fbo=1): the ring buffer cleared to RED DID show red on the panel; coherency readback GL=255,0,0,255 confirmed. => self-allocated ring scanout buffers DO display + page-flip to screen on this cabinet.
+- IMPLICATION for the 60fps path: scanout is NOT the ring's blocker. The ring overlap already hit ~40fps AND the buffers display. The remaining unsolved piece is rendering VPX's CORRECT single image INTO the ring slot without the double (r50 landscape-FBO blit) / mirror (r51 direct-scanout). That's a render-target-binding problem, not a hardware scanout limit — more tractable. Ring path odds revised UP (~50%).
+- Do NOT re-cite "buffers don't scan out" as a reason to avoid the ring. The real work is correct-content-into-slot.
+
+## 2026-12-30 (eve) — app #2 (ring-test harness) + app #1 CPU-governor lever, both on stick
+- TWO-TRACK setup delivered. Both md5-verified on stick; app #1 engine (r40 17bb2897) + configs byte-identical/untouched.
+- APP #2 (RISK TRACK) external/vpx-ring-test/vpx-ring-test.elf md5 476f0621eb0186735b2713397fe41e8e:
+  * Standalone harness, NO VPX. Renders an asymmetric white "F" into its own ring of scanout slots and presents via non-blocking atomic page-flip (pipeline), cycling slots = LU's overlap method in isolation. In-fence path does not exist in this branch's display layer (cannot be engaged).
+  * Reads: the "F" on the playfield screen. upright+single = method works on this Mali; mirrored/sideways = orientation bug (the r51 flip, fixable); doubled = still a content-into-slot problem; blank = buffers don't present via this path. FPS + per-second trace in data/ring-test.log. Red marker = GL surface origin corner (orientation reference).
+  * Tunable (data/ring-test.cfg, no rebuild): present.pipeline, present.nonblock, diag.gpufinish, main.res, hold.seconds. Holds 30s, returns to menu.
+  * Separate folder + own launcher; never touches vpx-engine/vpx-table-test.
+- APP #1 CPU LEVER (SAFE TRACK) external/vpx-table-test/vpx-table-test.elf md5 77498843798fd54b5be490277a09a578:
+  * Launcher-only change (engine + all configs byte-identical). Idea #1 isolated: force CPU governor=performance before launching the engine. Logs each cpufreq policy's governor+max_freq BEFORE, sets performance, re-logs governor+cur_freq AFTER -> baseline + confirmation + big/little core map (for a future affinity step). In data/tabletest.log.
+  * Governor is system-wide and persists until reboot.
+- ISOLATION NOTE for testing: run APP #2 FIRST (or reboot between), because once APP #1 sets performance it stays set, which would also affect a later APP #2 run.
+- Pending: Jason to run both; report the F (app #2) + FPS from logs (both).
+
+## 2026-12-30 (eve, cont.) — app #1 CPU track switched from governor to big-core affinity; baseline ini md5 corrected
+- DECISION (Jason): a system-wide CPU governor change is NOT how a sandboxed app (LU) gets frame rate — it needs elevated privilege the app sandbox wouldn't have, and the platform wouldn't let an app alter native-software clocking. Dropped the governor lever entirely.
+- Framing locked in: app #2 = GPU track (overlap/async present, the "F" harness); app #1 = CPU track.
+- APP #1 launcher r23 (md5 7df66b664641e2f8efbec07ee6bd8cbd) replaces the governor build (77498843...) in app #1's slot:
+  * Big-core affinity lever (per-process, no system-wide effect): builds the affinity mask from cpufreq with NO hardcoded CPU numbers -- finds the global max cpuinfo_max_freq, unions related_cpus of every policy matching it (the A76 big cluster). Child sets sched_setaffinity just before execv, so the engine + every thread it spawns inherit the mask; nothing else on the system is touched.
+  * Subset safety: pins only when 1 <= big < total_online; otherwise leaves affinity at default (never worse than baseline). Requested + effective Cpus_allowed logged.
+  * Read-only CORE MAP logged (per-cluster CPU lists + max_freq + /proc/cpuinfo part ids 0xd05=A55 / 0xd0b=A76) -> proves the mask picked the right cores, and preps future CPU ideas.
+  * Engine r40 (17bb2897...), screens.cfg (main.fbo=0, bg.maxfps=10) and VPinballX.ini all byte-identical/untouched; only the launcher elf changed.
+- BASELINE CORRECTION: confirmed-good app #1 config ini is md5 b7d8b7b733c8cb942a5a096f2af5d69a (NOT b170d6ed..., which was an earlier r33 snapshot). Diff b170d6ed->b7d8b7b7 is only image-safe perf toggles (MSAA/BallTrail/RaytracedBallShadows/DynamicAO off, MaxPrerenderedFrames=0, MaxTexDimension=3072) + control map (JoyPauseKey=7, tilt keys, exit LongPress:10). None touch render correctness; main.fbo=0 governs that and is intact. Treat b7d8b7b7 as the app #1 baseline ini going forward.
+
+## 2026-12-30 (late) — CORRECTION: confirmed baseline is the r34 TRIO, not r40/b7d8b7b7
+- My earlier entries this session (incl. the "baseline ini = b7d8b7b7" note above) were WRONG. Verified against the transcript (turns 874-875):
+  * At turn 874 the COMPLETE MATCHED r34 TRIO was delivered: engine r34 md5 31270e6d3fc7297f4bac9add523d3659 (pre-ring, direct render) + screens.cfg md5 df1d2578fb3bf30422ca68bdd7f5bdc1 (main.fbo=0, main.res=1080, main.rot=90, bg.maxfps=20) + VPinballX.ini md5 b170d6eddf0fe14f9750b51a233ea774.
+  * At turn 875 Jason confirmed it: "single render screen in the correct orientation." THIS is the confirmed-good baseline.
+- r40 (17bb2897), screens.cfg 268d40c4 (bg.maxfps=10) and ini b7d8b7b7 were the UNCONFIRMED "image-safe FPS candidate" built AFTER turn 875 (the new build Jason was about to test when the convo turned hypothetical). Never confirmed to render correctly. Do NOT treat any of them as baseline.
+- ACTION: app #1 restored to the exact confirmed r34 trio (engine 31270e6d + screens.cfg df1d2578 + ini b170d6ed), with the r23 big-core-affinity launcher (7df66b66) as the ONLY change on top. This isolates the affinity variable against the render Jason actually verified. Expect ~20fps (the confirmed trio's rate), single correct playfield on all 3 screens.
+- The image-safe config changes (MSAA/BallTrail/RaytracedBallShadows/DynamicAO off, MaxPrerenderedFrames=0, MaxTexDimension=3072, bg.maxfps 20->10) remain a SEPARATE, not-yet-confirmed candidate to layer in later one variable at a time -- not bundled into app #1.
+- LESSON (again): trust the transcript over the running summary for version/md5 facts. The summary had drifted to r40-as-baseline; Jason's memory (r34) was correct.
+
+## 2026-12-31 (late) — upstream vpinball/standalone recon (chasing the RK3588 README lead)
+- Pulled vpinball standalone branch and read it directly. Findings:
+  * README DOES list RK3588 as a supported Linux target ("x64/arm, incl. RaspberryPi and RK3588"). Does NOT mention ALP 4K or AtGames (that part of the forwarded summary was embellished).
+  * __RK3588__ is a dead define: set by cmake -DBUILD_RK3588=ON but used in ZERO #ifdefs. Upstream "RK3588 build" = generic aarch64 + GLES 3.0 + panfork-mesa (open Mali driver) + mali-g610-firmware environment. No chip-specific render/display code to borrow.
+  * DRIVER DIFFERENCE (key): upstream RK3588 targets panfork-mesa; our cabinet runs the proprietary libmali blob. Upstream's vsync/frame-pacing assumptions don't transfer to the blob.
+  * Frame-pacing: VideoSyncMode enum = NONE(0) VSYNC(1) ADAPTIVE(2) FRAME_PACING(3) INVALID(4). Upstream DEFAULT (unset SyncMode) = FRAME_PACING(3), a CPU/GPU overlap pipeline (OnIdle phases Collect/Submit/Finish). Present path = SDL_GL_SwapWindow; FRAME_PACING sets SDL_GL_SetSwapInterval(0) + software uSleep pacing + WaitForVSync.
+- CORRECTION to the mid-dig idea of flipping to SyncMode=3: NOT the key. Our own log (r38-r40 root-cause) already proved the 60fps reference (LU) runs the SAME SyncMode=0 (VSM_NONE) we do and still hits 60 — the only difference is the PRESENT (async KMS plane-flip vs our blocking eglSwapBuffers+bufferlock). SyncMode=0 is LOCKED/deliberate (avoids "failed to create the synchronization device" error; matches reference). Do NOT flip SyncMode to chase fps — unproven on our graft and likely re-triggers that error.
+- Conclusion: recon closed doors, opened none. No upstream RK3588 trick, no free frame-pacing win, no upstream KMS-plane-flip code to borrow (upstream swaps via SDL). Reinforces app #2 (hand-rolled non-blocking async page-flip / ring) as the correct and necessary path, matching LU's "flip the plane, don't reconfigure the CRTC" method.
+- New small to-do surfaced: our grafted display reports refresh rate 0 -> feed it a real 60Hz so any frame timing has a correct clock (relevant whichever present path wins).
+
+## 2026-12-31 (late) — SDK display-layer recon: root cause confirmed at source; app #2 pattern validated
+- Mined the pristine AtGames SDK (sdk-external-apps-0.3.0) display layer + its README directly.
+- ROOT CAUSE confirmed at source: the pristine SDK present (AcceleratedDisplay.cpp presentAtomic) does a BLOCKING atomic commit in steady state -> drmModeAtomicCommit(fd, req, flags, nullptr) with flags=0 (only the first primary frame uses ALLOW_MODESET). No DRM_MODE_ATOMIC_NONBLOCK, no DRM_MODE_PAGE_FLIP_EVENT. Plus all 3 screens' commits serialize behind one global g_drmCommitMutex, so Main+DMD+backglass blocking waits stack. This IS the ~22ms present. The SDK ships it blocking; LU replaced it. SDK README documents only this one present path and says nothing about async/60fps.
+- APP #2 VALIDATED at source: our modified AcceleratedDisplay.cpp non-blocking path uses the CORRECT pattern -> flags = DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT with userData + pageFlipHandler; per-ring-slot EGL fence; submitPipelineFrame implements a 1-frame-latency pipeline (present last frame's finished buffer while this frame's GPU work is in flight; clientWaitSync on pending fence + drainFlip both ~0 when overlap works); drainFlip bounded (64 iters / 50ms) so a lost vblank event can't hang the render thread. DRM mechanism is sound.
+- Therefore app #2's OPEN RISK is NOT the present mechanism/flags -- it is content-into-ring-slot correctness (black/mirrored/coherency). The code is already instrumented for it (ring center-pixel read + GL-vs-gbm_bo_map coherency split). This is empirical -> the "F" cabinet test answers it; no doc can.
+- Upstream/driver note already on file: upstream RK3588 = panfork-mesa; cabinet = libmali blob. No upstream KMS-plane-flip code to borrow (upstream swaps via SDL).
+- CONCLUSION: DRM kernel docs downgraded from fix-finder to optional cross-check. Only narrow residual value: (a) multi-plane page-flip event demultiplexing on the shared DRM fd, (b) atomic OUT_FENCE vs EGL clientWaitSync. Real next gate = run the F test.
+
+## 2026-12-31 (late) — DRM/KMS atomic + rockchip research: app #2 pattern validated against kernel docs
+- Validated our non-blocking present against primary sources (libdrm/kernel/dri-devel):
+  * Per-CRTC events: atomic delivers ONE flip-complete event per CRTC in a commit. user_data disambiguation is valid for us because we do ONE commit per screen; page_flip_handler2/crtc_id is only needed when a single commit spans multiple CRTCs (we don't). Our version-2 handler keyed on the state pointer is correct.
+  * EBUSY rule: a 2nd NONBLOCK commit while one is pending returns -EBUSY; must drain the previous flip first. Our drainFlip() does this -> correct.
+  * Ring/1-frame-latency is the documented way to sustain full rate ("flip submitted after vblank N completes during vblank N+1"; use as many buffers as needed). Our ring design matches.
+- Trap avoided: DRM_MODE_ATOMIC_NONBLOCK (return now, flip at vblank; what we use; fine) is NOT DRM_MODE_PAGE_FLIP_ASYNC (immediate, tearing). rockchip does NOT support async page flip -> never add PAGE_FLIP_ASYNC, it would be rejected. LOCKED: do not use PAGE_FLIP_ASYNC on this hardware.
+- Dead end closed: atomic OUT_FENCE is semantically identical to the flip-completion event we already use -> no benefit to switching. Do not pursue OUT_FENCE.
+- UNVERIFIED (do not treat as fact): possible driver-level cross-port page-flip serialization on older rockchip kernels. The one primary source found is about AXI-clock-scaling modesets (page flips don't wait there) and does NOT address older-kernel behavior or name a version. Tied to the cabinet's exact kernel; only the cabinet can answer.
+- TEST PLAN refinement: run the F test PLAYFIELD-ONLY first (one screen/plane) to isolate overlap + content-into-slot from any multi-screen/kernel-version effect. Then add DMD+backglass; degradation only with all 3 live would point at the cross-port unknown.
+- Conclusion: no code change needed before the F test; app #2's DRM usage is correct by the book.
+
+## 2026-12-31 (late) — exhaustive source hunt CLOSED: VPXS 4KP engine is a closed binary; method fully reconstructed from public config
+- Settled where LU's engine comes from, three ways:
+  1. LU project doc (vpx4kpproject.adoc): says VPXS is "not developed by us," links to stock upstream vpinball/vpinball/tree/master/standalone.
+  2. GitHub code search repo:vpinball/vpinball "KMSPlaneDriven" = 0 results (code/commits/PRs/all).
+  3. Global GitHub search "KMSPlaneDriven" = 20 hits, ALL Default_VPinballX.ini config files in vpx-standalone-alp4k forks (+ our BUILD-LOG). ZERO engine source files anywhere.
+- CONCLUSION (airtight): the VPXS 4KP engine implementing the 60fps method is a CLOSED, unpublished binary (UUID-locked / DRM beta per LU's own doc). Its source is not public anywhere. Permanent wall; further searching will not surface it. Do not re-hunt for it.
+- METHOD reconstructed from public config keys (what to match): KMSPlaneDriven + KMSPlaneAtomic = atomic KMS plane flip (flip plane, don't reconfigure CRTC) = our app #2; per-surface PlaneDriven/PlaneFlip + B2SGBMProducer = plane-flip EVERY surface (playfield/DMD/backglass/PUP), backglass rendered into a GBM buffer (NOT readpixels+upload); PUPDedicatedRenderThread = PUP on own thread; BackBufferScale=0.5 + SyncMode=0 = render 1080p->4K, no engine vsync (pacing via plane flips).
+- NEW ACTIONABLE GAP: we plane-flip only the PRIMARY (app #2) and still CPU-capture DMD/backglass (readpixels cost). LU plane-drives ALL surfaces + GBM-producer backglass. => next architectural step AFTER app #2's F test, IF 3-screen doesn't hold 60: plane-drive the secondaries + switch backglass to a GBM producer.
+- Sources read this session now comprehensive: upstream standalone source, AtGames SDK (source+docs), DRM/rockchip kernel docs, LU public config + project doc, SDK sample apps, upstream changelog. Nothing public left unread.
+
+## 2026-12-31 (morning) — cabinet test results + app #1 r24 rebuild
+- APP #2 (ring F test) RESULT: locked 60.0 fps for full 30s (1802 frames), ring ON + non-blocking flip, single CLEAN F (no double/shear/black). BREAKTHROUGH: non-blocking atomic page-flip overlap = one correct image at steady 60 on the primary plane. ONLY defect: F rotated 90deg CCW (plane rot90; harness not applying the engine path's rotation). Orientation = transform fix, not a frame-rate/integrity problem.
+- APP #1 (this morning, r23 launcher + restored b170d6ed config) FAILED usefully: r34 engine has NO HOME x3 exit + old/wrong button map -> Jason could not exit -> power-off -> log truncated at engine launch (NO affinity line, NO fps). Also config had no BallTrail key -> trails ON (Jason saw them). Core map captured: big cores = cpu1,2,3,4 (A76 0xd0b) in policy1[1,2]@2352MHz + policy3[3,4]@2304MHz; little = cpu0,5,6,7 (A55 0xd05) policy0@1800MHz. Exposed affinity-mask bug: exact-global-max match would pin only cpu1,2.
+- APP #1 r24 REBUILT + DEPLOYED (md5s): launcher vpx-table-test.elf = e615349d8bf9bfb63d3e730748a8cbb5 (affinity now selects A76 by part id 0xd0b -> pins cpu1-4); engine = r50 c40c19ac319e389f728c3dcd8c483c18 (Phase-2; has HOME x3 exit + glue logPresentSplit per-sec timing); config = r50+ b7d8b7b733c8cb942a5a096f2af5d69a (correct buttons, BallTrail=0, exit LongPress:10, pause=7); screens.cfg main.fbo=0 (df1d2578, bg.maxfps=20).
+- Exit now covered 2 ways: engine HOME x3 + correctly-mapped LongPress:10. No separate launcher watchdog built (engine HOME x3 suffices; evdev watchdog deemed unnecessary/risky). 1080p knob: edit BackBufferScale 1.0->0.5 in data/VPinballX.ini (no rebuild).
+- NEXT: app #2 harness rebuild (orientation fix + GPU-load sweep + motion) via CI, then VPX integration.
+
+## 2026-12-31 (morning) — app #2 r2 built (orientation + GPU-load sweep + motion) + delivered
+- ring-test r2 (CI run 52999337998, elf md5 7f9ce2c66faa82fd1b417b0da3129024, GLIBC<=2.17, on stick):
+  * ORIENTATION: `orient` cfg knob (deg CW), default 90 to counter r1's 90deg-CCW F. Dial 0/90/180/270 in data/ring-test.cfg, no rebuild.
+  * GPU-LOAD SWEEP: fragment-heavy fullscreen pass, iters/pixel ramps 0->load.max(4096) over load.steps(5) across the run. Each [ring-fps] line tagged with load level. Tests whether the ring OVERLAP holds 60 under real GPU work (r1's static F was ~free, so 60fps proved the present mechanism but NOT overlap-under-load).
+  * MOTION: F slides (tearing/stutter check). Auto-returns to menu after 30s (no trap).
+- Purpose: de-risk BEFORE VPX integration -- confirm orientation fix + that overlap survives load, in the cheap harness. If it sails to 60 under heavy load, VPX integration debugs one thing (wiring) not five.
+- NEXT after this test: VPX table through the ring path (orientation applied), then plane-drive DMD/backglass (separate step).
+
+## 2026-12-31 (midday) — app #2 r4: two-stage FBO->slot path (de-risk the content-into-slot binding)
+- WHY: the r42-r48 record shows the ring present MECHANISM works (scanout displays, overlap ~40fps on a real table) but VPX's CORRECT image into the ring slot is unsolved (r50 landscape-FBO DOUBLED, r51 direct-scanout MIRRORED). The app #2 F-harness got a clean 60 ONLY because it drew straight into the slot -- it never exercised the engine's render->copy->slot path. Jason's call (B): reproduce + solve that copy in the fast harness BEFORE engine work, instead of spending cabinet runs on an engine coin-flip.
+- WHAT r4 ADDS (behind scene.enable, default 1): render the pattern into a normal texture scene FBO, then BLIT scene->ring slot via a textured quad whose transform is fully cfg-tunable: scene.transpose (portrait vs landscape scene FBO), blit.transpose, blit.rot (0/90/180/270 CW), blit.flipx, blit.flipy. This mimics VPX's output binding; the transform is exactly the step the engine got wrong. All tunable on the stick -> the single+upright transform is found with NO rebuild, and that transform is the engine fix.
+  * Corner color markers (TL=red TR=green BL=blue BR=yellow) + the asymmetric F -> double/mirror/rotation unambiguous in a photo AND in a [scene-readback] of the scene FBO (reliable: normal texture FBO, unlike the gbm/dma_buf slot whose readback the log flagged unreliable).
+  * scene.enable=0 = the r3 direct path, byte-identical (known-good 60) for comparison.
+- DEFAULTS aim for CORRECT on run 1: scene.enable=1, scene.transpose=0, blit.transpose=0, blit.rot=90, blit.flipx=1, blit.flipy=0 (the analog of the direct path's winning orient=90/flipx=1). present.pipeline=1, nonblock=1, gentle load sweep 0..256, motion on.
+- BUILD (GitHub Actions, mini-golf-sdk branch mr-legends-screens-test, run 53017942813, 54s): vpx-ring-test.elf md5 f5be30118cbcc229b781c22319529703, aarch64, max symbol GLIBC_2.17 (<=2.26 OK). Delivered zip vpx-ring-test-r4.zip md5 11618a19f5fa6754f07f0e5bcd274f19 (external/ USB layout; inner files carry no release number).
+- CHANGE-LIST vs app #2 r3: ONLY apps/vpx-ring-test/src/main.cpp (added two-stage path + blit shader + scene FBO + corner markers + readback; direct path unchanged) and apps/vpx-ring-test/ring-test.cfg (added r4 knobs). No engine, no app #1, no SDK display-layer change. App #1 untouched.
+- Pending: Jason runs r4; report which outcome (single+upright / doubled / mirrored / rotated) + the [scene-readback] corner lines + fps. The winning blit transform -> ports into the engine as the content-into-slot fix.
