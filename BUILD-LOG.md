@@ -517,3 +517,15 @@
 - CHANGE (cfg-only on r54, VPinballX.ini [Player], from baseline md5 b7d8b7b7 -> ea31b4ba): SyncMode 0->3, added RefreshRate=60, MaxFramerate=60. screens.cfg unchanged (gbm_surface correct-orientation state).
 - OPEN UNKNOWN: whether VPX reads RefreshRate from the ini or always queries SDL (headless driver => 0). The log's "display FPS" line decides: 60 => ini took + frame pacing has its target (cfg-only win possible); still 0 => needs a patch to feed refresh (rebuild).
 - Test question: does fps climb from ~28 toward 60 with frame pacing, orientation/single still holding. Pull stage2.out after: [atgames-fps], [atgames-frametime] (does present stop serializing with render?), and the "display FPS" line.
+
+## 2026-12-31 (evening) — r55 BUILT + deployed: route B frame-pacing (feed 60Hz + keep VSM_FRAME_PACING)
+- Why route B cfg-only failed before: standalone engine HARDCODES hasVSync=false for frame pacing (RenderDevice.cpp ~1161, the #else of #ifndef __STANDALONE__), so SyncMode=3 always downgrades to ADAPTIVE(2); and player.cpp windowed path hardcodes m_refreshrate=0. Confirmed in vpinball@standalone source.
+- r55 changes (committed mini-golf-sdk mr-legends-screens-test 44d0485; built via build-vpx-fork run 53051992219, success ~6.5min):
+  * AtGamesGlue: new GetMainRefreshHz() -> g_main.refreshHz (60) [symbol verified in binary].
+  * patch_vpx.py player.cpp: windowed m_refreshrate=0 -> = GetMainRefreshHz() when glue active.
+  * patch_vpx.py RenderDevice.cpp: standalone hasVSync=false -> = AtGamesGlue::Active() (keeps frame pacing, no downgrade). WaitForVSync is null-guarded no-op in standalone (no crash); pacing timer-based + the existing glFlush-after-submit hook gives CPU/GPU overlap.
+  * Verified on fresh checkout + one patch run: all 3 edits land exactly once (no double-include; the Phase-1 RD block already adds the glue include).
+- r55 binary md5 = d24dbba4d7bcbdb273f918605253a4fc (14,833,712 bytes, aarch64, GLIBC<=2.34). r54 (a471eef4) backed up on stick as VPinballX_GL.r54bak.
+- DEPLOYED + verified on stick: VPinballX_GL = d24dbba4. VPinballX.ini SyncMode=3/RefreshRate=60/MaxFramerate=60. screens.cfg unchanged (pipeline=0 gbm_surface, ring.rot=0/flipx=0/flipy=0 = correct single+upright, ringflush=0).
+- TEST QUESTION: does frame pacing now STAY mode 3 (log "Synchronization mode: 3", "display FPS: 60") and does fps climb above ~28 toward 60, staying single+correct. Pull stage2.out after: Synchronization mode line, atgames-fps, atgames-frametime (overlap?).
+- If flat even with pacing engaged => Jason's fallback: app #2 + LU async-ring (LU uses SyncMode=0 + async ring, NOT frame pacing).
