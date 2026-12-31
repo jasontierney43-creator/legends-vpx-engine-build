@@ -440,3 +440,13 @@
   * DEPLOYED on stick (all md5-verified ON THE STICK): vpx-engine/VPinballX_GL = r54 a471eef4; vpx-table-test/data/screens.cfg = f0b82a4c (main.fbo=1, present.pipeline=1, present.nonblock=1, ring.rot=270/flipx=0/flipy=0, LOCKED: fps.osd=0/present.infence=0/present.directscanout=0). VPinballX.ini unchanged = b7d8b7b7.
 - RESTORE TO r34 BASELINE: copy VPinballX_GL.r34bak -> VPinballX_GL and screens.cfg.r34bak -> screens.cfg.
 - PENDING cabinet run: first real VPX table (Bally Game Show ROM) through the ring. Expect single + upright playfield; watch [atgames-fps] for real-table fps and [atgames-glue] ring copy transform line. If orientation off (VPX auto-rotate differs from harness), dial ring.* (cfg-only). Exit = HOME x3.
+
+## 2026-12-31 (afternoon) — r54 real-table ring test: orientation SOLVED, fps 41, but double playfield = RING overlap; reverted to r34
+- r54 ran a real VPX table (Bally Game Show) through the ring. RESULTS (cabinet + tabletest.log):
+  * ORIENTATION: single + upright, all 3 screens correct, at ring.rot=270/flipX=0/flipY=0. Content-into-slot transform CONFIRMED on a real table. (first-try, no dial.)
+  * FBO fill bbox = x 0..1900 y 20..1064 of 1920x1080 => VPX renders ONE playfield; the double is NOT in VPX's render.
+  * fps = ~41 (steady 37-42) via the ring overlap -- well above the ~20-30 blocking baseline, not 60.
+  * BUT the "2nd playfield" double returned (intermittent; visible to Jason, not in every still frame).
+- ISOLATION TEST (cfg-only, present.pipeline=0, ring OFF): double GONE -> single playfield. => the DOUBLE is injected by the RING overlap (multi-slot pipeline), NOT the FBO blit (the blit alone renders single). NOTE: pipeline=0 also flips srcTopDown (engine passes srcTopDown=pipelined) -> orientation wrong in that test; that is a CONFOUND of the test, not a new bug. With the ring ON, orientation is correct.
+- CONCLUSION: ring overlap = the only path above baseline fps (41 vs 20-30) AND the source of the double. The no-VPX app#2 harness could not surface this (it has no VPX sharing the GL context during the overlap). Next work = off-cabinet: why does the engine ring double when the harness ring did not? Suspect VPX GL-context/ GPU sharing during the 1-frame overlap. Instrument the next build to pin the mechanism in ONE cabinet run.
+- REVERTED to r34 baseline (Jason's call): vpx-engine/VPinballX_GL = 31270e6d (r34), vpx-table-test/data/screens.cfg = df1d2578 (main.fbo=0 direct). Verified ON THE STICK. r54 + backups (.r34bak, .r50) remain on the stick for the next attempt.
