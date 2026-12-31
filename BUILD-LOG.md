@@ -424,3 +424,10 @@
 - BUILD (Actions run 53023847073, 43s): vpx-ring-test.elf md5 fab315328ea2f2fbca01796e7d923e52, aarch64, max GLIBC_2.17. Written DIRECTLY to the stick via bridge and verified ON THE STICK (md5 + banner r5 + cfg). Delivered zip vpx-ring-test-r5.zip.
 - CHANGE-LIST vs app #2 r4: only apps/vpx-ring-test/src/main.cpp (engine copy routine in, harness blit out) + ring-test.cfg (ring.* knobs). No engine, no app #1, no SDK change.
 - Pending: run (default ring.rot=90/flipx=0/flipy=0) -> read markers (red TL, green TR, blue BL, yellow BR) + F upright; dial ring.* if off. Winning values -> engine ring Placement.
+
+## 2026-12-31 (afternoon) — ✅ app #2 r5 CONFIRMED: exact engine content-into-slot value found
+- Jason confirmed on cabinet (r5, ring.rot=270 run, log 13:25; verified: banner r5, cfg(r5) ring.rot=270, drawTexturedQuad rotDeg=270 flipX=0 flipY=0 srcTopDown=1): UPRIGHT readable F, single, markers all correct (red TL, green TR, blue BL, yellow BR). Scene readback perfect.
+- Because r5 uses the ENGINE's own copy routine (buildQuad/drawTexturedQuad verbatim), the value transfers 1:1. **ENGINE CONTENT-INTO-SLOT VALUE (locked): Placement rotDeg=270, flipX=0, flipY=0, keepAspect=false, scale=1, off=0, srcTopDown=true**, copying g_mainFbo (landscape physical size) into the ring slot.
+- fps through the engine copy routine: 60 @0/36 iters, 53 @73, 36 @109, down to ~16 @256 -- same curve; copy adds negligible cost, overlap holds.
+- Residual (unchanged): VPX fills g_mainFbo via its own auto-rotate, only confirmable when VPX runs -> keep the engine transform cfg-tunable (ring.*) for one dial if VPX's orientation differs from the harness's upright content.
+- NEXT: engine port -- change AtGamesGlue.cpp ring branch from the straight copy (rotDeg=0) to rotDeg=270/flipX=0/flipY=0, exposed as cfg keys ring.rot/ring.flipx/ring.flipy (default 270/0/0). New engine build; app #1 untouched. Awaiting Jason's go on the change-list.
