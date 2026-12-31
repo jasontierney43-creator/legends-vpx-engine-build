@@ -493,3 +493,13 @@
 - ORIENTATION now pinned by TWO real-table points (no longer reasoning): ring.rot=270 => flippers LEFT (90 off); ring.rot=180 => UPSIDE DOWN (180 off). Both => correct = ring.rot=0 (flippers bottom). 180 from upside-down = 0; 270 + the other 90 = 360 = 0. Agree.
 - Prepped cfg: ring.rot=0, ringflush=1 kept, all else intact (md5 db42c4bd). NOT yet on stick — drive was in the cabinet (folder not accessible). Deploy + verify-on-stick pending drive reattach to the PC.
 - Coherency status unchanged: ringflush=1 (glFinish) is the diagnostic that holds the single image; real fix = drive the existing SDK gbm_surface path (already used by the direct/main.fbo=0 path: gbm_surface_create+eglCreateWindowSurface+gbm_surface_lock_front_buffer at AcceleratedDisplay.cpp ~1349/1370/1489) NON-BLOCKING, instead of the hand-rolled gbm_bo+EGLImage+FBO ring (~733-837). Spec next.
+
+## 2026-12-31 (evening) — gbm_surface path test, CFG-ONLY on r54 (no rebuild)
+- Found in the glue (AtGamesGlue.cpp 770-854): present.pipeline=0 makes acquirePipelineFbo return 0, so the glue blits g_mainFbo -> FBO 0 with the ring.* transform and calls swapAcceleratedDisplay = the gbm_surface/driver-managed path (eglSwapBuffers + lock_front_buffer + non-blocking presentAtomic). So the gbm_surface fix is reachable CFG-ONLY on r54 - no r55 build needed to test it.
+- On stick (md5 6f9b18cc), engine r54 unchanged:
+  present.pipeline=0, present.ringflush=0, present.nonblock=1, main.fbo=1, main.res=1080, ring.rot=0, ring.flipx=0, ring.flipy=1. LOCKED intact.
+- VERIFIED going in: ring.rot=0 gives single+correct on the pipeline path (Jason, cabinet); pipeline=0 routes through swapAcceleratedDisplay (read in glue); pipeline=0 went single once before (build log 450).
+- NOT VERIFIED (test will decide):
+  * ring.flipy=1 is the correct orientation for the srcTopDown=false (pipeline=0) path. Derived from buildQuad vs the proven mapping, BUT an orientation derivation was wrong once this session (the 180 call), so treat as a candidate. If wrong -> flipy 1<->0, cfg only.
+  * fps of pipeline=0 + nonblock=1 (overlap on the gbm_surface swap). Unknown until measured; present-split log captures it.
+- Test question: does the gbm_surface path give single + correct + good fps WITHOUT glFinish. If fps is poor, the r55 rebuild (add overlap to the swap path) is the next step; if good, no rebuild needed.
