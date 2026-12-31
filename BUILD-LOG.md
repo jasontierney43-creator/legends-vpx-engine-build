@@ -503,3 +503,17 @@
   * ring.flipy=1 is the correct orientation for the srcTopDown=false (pipeline=0) path. Derived from buildQuad vs the proven mapping, BUT an orientation derivation was wrong once this session (the 180 call), so treat as a candidate. If wrong -> flipy 1<->0, cfg only.
   * fps of pipeline=0 + nonblock=1 (overlap on the gbm_surface swap). Unknown until measured; present-split log captures it.
 - Test question: does the gbm_surface path give single + correct + good fps WITHOUT glFinish. If fps is poor, the r55 rebuild (add overlap to the swap path) is the next step; if good, no rebuild needed.
+
+## 2026-12-31 (evening) — gbm_surface path VALIDATED + route B (frame pacing) test, CFG-ONLY on r54
+### gbm_surface path result (pipeline=0, ring.rot=0/flipx=0/flipy=0, ringflush=0)
+- Jason: single, correct orientation, stable through a FULL GAME. No glFinish. Orientation pinned by cabinet: 270=flippers-left, 180=upside-down, flipy=1=mirrored, flipx=1+flipy=1=upside-down => correct = rot=0/flipx=0/flipy=0 (defaults).
+- fps from stage2.out: ~28 (render 26-30). frametime ~35ms = present ~22ms + render ~13ms, SERIALIZED (no overlap). eglswap ~18-20ms is the block (eglSwapBuffers waits on GPU finish). vsync already off (eglSwapInterval=0 when nonblock=1). This is the exact ceiling BUILD-LOG:219 predicted for the eglSwapBuffers+gbm-lock path.
+- So: correctness SOLVED on a stable path at ~28fps. 60 needs CPU/GPU overlap.
+
+### Route B (Jason's memory from last night, confirmed): VPX native frame pacing
+- The overlap mechanism is ALREADY in r54: patch_vpx.py lines 56-75 add glFlush() right after render submit, so the GPU renders the frame while the CPU runs physics before present. Comment: "Only overlaps in VSM_FRAME_PACING." Dormant at SyncMode=0.
+- Verified from VPinballX.ini comments (LU's + ours): SyncMode 3 = Frame Pacing ("targets real time simulation, low latency, dynamically adjusts framerate"). LU ships SyncMode=0 (they overlap via their own async present, not frame pacing) - so route B is OUR distinct lever.
+- Our VPinballX.ini had SyncMode=0 and NO RefreshRate/MaxFramerate keys -> VPX logged "maximum FPS: 0, display FPS: 0". Frame pacing had no target.
+- CHANGE (cfg-only on r54, VPinballX.ini [Player], from baseline md5 b7d8b7b7 -> ea31b4ba): SyncMode 0->3, added RefreshRate=60, MaxFramerate=60. screens.cfg unchanged (gbm_surface correct-orientation state).
+- OPEN UNKNOWN: whether VPX reads RefreshRate from the ini or always queries SDL (headless driver => 0). The log's "display FPS" line decides: 60 => ini took + frame pacing has its target (cfg-only win possible); still 0 => needs a patch to feed refresh (rebuild).
+- Test question: does fps climb from ~28 toward 60 with frame pacing, orientation/single still holding. Pull stage2.out after: [atgames-fps], [atgames-frametime] (does present stop serializing with render?), and the "display FPS" line.
