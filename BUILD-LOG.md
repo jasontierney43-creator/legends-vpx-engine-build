@@ -544,3 +544,31 @@
 - VERDICT: route B (VPX VSM_FRAME_PACING) is exhausted. Even correctly targeted it hurts fps here, and it was never LU's method (LU = SyncMode 0 + async ring).
 - REVERTED cabinet to best CORRECT result: VPinballX.ini SyncMode 3->0 (engine stays r56; route-B code is dormant at SyncMode=0). Back to gbm_surface path: single, correct orientation, stable, ~28fps. screens.cfg unchanged (pipeline=0, rot=0/flipx=0/flipy=0, ringflush=0).
 - NEXT (Jason's fallback): app #2 + LU async-ring from scratch. LU's actual 60fps method (vpinball.log): owned EGL on gbm_surface, swap_interval=0, async_pageflip=1, 4 persistent LINEAR XR24 render slots for direct scanout; render slot N+1 while slot N async-flips. Our hand-rolled ring hit ~41 but doubled (coherency); gbm_surface path is correct but serialized (~28). Target = async multi-slot overlap ON driver-managed buffers.
+
+## LU01 (2027-01-01 UTC / 2026-12-31 eve CT) — follow LU's config exactly, bridge gaps with docs
+Directive (Jason): stop improvising a lookalike. Match LU byte-for-byte where their value
+is known; bridge only true gaps with RK3588/Mali/VPX/SDK docs. "Use their settings and configs."
+Also: LU01's engine is what we're BUILDING to match LU — don't judge keys against the old graft.
+
+ENGINE LU01: md5 7e34bbb9b6a74566fb15eda7ec0fc472, GLIBC<=2.34, banner "build LU01 LU-CLONE".
+  Change vs r56: added per-slot coherency forcer ring.cohere {none/finish/readpx/glflush} +
+  load-PERIODIC coherency verdict log (forcer-before-read, timed). Default ring.cohere=none =>
+  with the knob off, engine behavior == r56. Superset, not a rewrite (our ring already IS LU's
+  4-slot LINEAR XR24 direct-scanout architecture; see initPrimaryRing).
+
+KEY FINDING: our ini already matched LU on ALL effects keys (DisableAO/SSRefl/PFReflection/
+  Refraction/ForceBloomOff/BallTrail/RaytracedBallShadows/DynamicAO/MaxPrerenderedFrames/
+  MaxTexDimension/CacheMode/AAFactor/FXAA). The ONE big divergence: BackBufferScale ours 1.0
+  vs LU 0.5 => 4x the GPU fill. Double is GPU-LOAD-triggered => this is the likely whole cause.
+  LU01 ini: BackBufferScale=0.5, +AlphaRampAccuracy=10, +DisableLightingForBalls=0 (match LU).
+
+PRESENT PATH (bridge): LU KMSPlaneDriven=1 -> our ring (screens.cfg present.pipeline=1).
+  LU async_pageflip=1 -> present.asyncflip=1 (atomic async may fall back on rockchip BSP; logged).
+  Coherency race: textbook DRM in-fence is a CONFIRMED cabinet crash (present.infence LOCKED=0),
+  so LU wins the race via low load (0.5 scale) instead; ring.cohere={readpx,finish} = doc-grounded
+  backup, stick-toggleable (no rebuild).
+
+ON-CABINET (one session, cfg edits only): (1) as-shipped pipeline=1 + 0.5 + cohere=none + async=1
+  -> single+fast? (2) if doubles: cohere=readpx. (3) if still: cohere=finish (proves the fence).
+  Logs: per-sec present-split, periodic COHERENCY verdict+cohms, async accept/fallback, banner.
+Not yet deployed (stick not attached). Package: /home/claude/lu01-deploy/LU01.zip.
