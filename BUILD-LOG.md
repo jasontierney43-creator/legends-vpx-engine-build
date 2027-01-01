@@ -754,3 +754,23 @@ SUPERSEDES the r3 "ROM ... SOLVED + LOCKED" entry and the directb2s claims in r3
 - data/VPinballX.ini cfbc78fff1da8b3c3be686fd1fc9210a: BackBufferScale moved to [Standalone]; PlungerAxis=0.
 - tables/*.ini 7863aa91aa4bc829abbc2816495995aa: BackBufferScale 1.0 -> 0.5.
 - Plunger bench-tested with simulated sensor events only; real pull and r7 FPS UNVERIFIED until the cabinet run.
+
+## 2027-01-01 — LU01 r7 RESULT (Game Show v1.29, playfield only)
+- Mean 41.9 FPS (min 39.8, max 44.2, 233 readings), 0 dropped, clean exit. Frame 23.9 ms = CPU ~13 ms + GPU wait ~10.7 ms.
+- Analogue plunger CONFIRMED (7 full pulls, all released fast).
+- 1080p render CONFIRMED in the log, FPS unchanged from r6 (42.3). The "4K render causes the 42 FPS" claim was WRONG.
+
+## 2027-01-01 — LU01 r8 BUILT + DEPLOYED, NOT YET TESTED ON THE CABINET
+Engine VPinballX_GL 2a27ebd7cb7e48f261a578ea833db0d8 (14,880,976 B, run 53184803867, GLIBC <= 2.34). md5-verified by reading back off the stick.
+Findings that led here:
+- LU's Game Show entry is NOT the stock table: v1.29 + Fidiko mod v1.0.0 patch (58be2b0f...). Patched with the jojodiff crate -> c44d9597d4013334178c3c2af3c9f358. Script already uses gs_lu4.
+- LU sets Refraction=0 and RaytracedBallShadows=0. Stock VPX reads NEITHER, so our copied lines did nothing. Game Show has 5 primitives on 4 refraction probes (a whole-picture copy mid-frame each). Alien Star has 23 ray-traced-shadow lights.
+Changes:
+1. Backglass + DMD: SDL GPU renderer -> 3 LINEAR XR24 GBM buffers -> VOP2 scaling -> atomic flips on planes 94/74, one shared render thread. 1440x810->1920x1080; 792x1412->1056x1882 at (81,22). Same numbers as LU's log.
+   Differences from LU, on purpose: no flip events (SDL and the playfield share one DRM fd); the DMD is rotated in one GPU draw instead of two; backglass pictures stay on the GPU instead of being re-uploaded on every repaint (stock behaviour).
+2. [Player] Refraction and RaytracedBallShadows are now honoured.
+3. Timing: PASSES (GPU ms per pass, every 20 s), DRAWS (per draw call, at 30 s and 120 s, short freeze), STATS, HW clocks/temps, THREADS, [lu-aux] per screen.
+4. Window manager Stop() waits for the render thread; windows unregister before they are freed.
+5. Three tiles: lu01 (stock v1.29), lu01-gameshow-mod, lu01-alienstar. Shared engine/tables/pinmame in lu01, separate data folders.
+Settings: LU's backglass/DMD keys, WindowRenderer=1, HighDPI=0, ZeDMD/Pixelcade/DOFPlugin=0, BallAntiStretch=1, B2SWindows 0->1. LU's table.ini byte-for-byte for the mod (1d732ca0) and Alien Star (ec906773), LU's alienstar table.vbs (85cb8f40).
+Unchanged: engine libraries, lu01.elf, stock Game Show vpx/ini/directb2s, gs_lu4 nvram.
