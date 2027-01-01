@@ -774,3 +774,9 @@ Changes:
 5. Three tiles: lu01 (stock v1.29), lu01-gameshow-mod, lu01-alienstar. Shared engine/tables/pinmame in lu01, separate data folders.
 Settings: LU's backglass/DMD keys, WindowRenderer=1, HighDPI=0, ZeDMD/Pixelcade/DOFPlugin=0, BallAntiStretch=1, B2SWindows 0->1. LU's table.ini byte-for-byte for the mod (1d732ca0) and Alien Star (ec906773), LU's alienstar table.vbs (85cb8f40).
 Unchanged: engine libraries, lu01.elf, stock Game Show vpx/ini/directb2s, gs_lu4 nvram.
+
+### r8 first cabinet run (13:15) — Alien Star and Game Show Mod both aborted at start; stock LU01 tile not run
+- Cause: new data folders had no gamecontrollerdb.txt. VPX creates it with std::filesystem::copy, which sets permissions and fails on the USB stick ("Operation not permitted") -> uncaught exception. NOT the tables, backglass or DMD: neither run reached the first frame.
+- Fix: gamecontrollerdb.txt (72 B, 22933126...) placed in data-alienstar and data-gameshow-mod. Engine and all other files unchanged.
+- LOCKED: every new PrefPath folder MUST ship with VPinballX.ini AND gamecontrollerdb.txt (the only two files VPX copies itself).
+- Seen in the log: GPU governor=performance, 900 MHz = its maximum. A low GPU clock is ruled out as the cause of 42 FPS.
