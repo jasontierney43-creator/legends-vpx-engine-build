@@ -791,3 +791,24 @@ Same engine as deployed (2a27ebd7...), runs 13:21 and 13:24, both clean exits, p
 - Score screen on Game Show: each repaint costs ~108 ms CPU on the shared aux thread (max ~6 repaints/s). Playfield not affected; scores may look slow. Likely SDL scanline digit drawing (FillPath) - not yet measured.
 - CAUSE OF THE OLD 42 FPS NOT ISOLATED: r8 changed refraction AND the table (mod vs stock). Stock v1.29 tile (lu01) has not been run on r8. Alien Star was never run on r7.
 - LOCKED until disproved: Refraction=0, RaytracedBallShadows=0 (LU values, now honoured).
+
+## LU01 r9 - IN PROGRESS (2027-01-01), not built, not on the stick
+
+### Places where we differ from, or cannot confirm, what LU does
+Jason asked for these to be noted in case LU did something for a reason. Check here first if the feature misbehaves.
+
+1. **PUP Packs started by the older `PuPlayer.Init screen,"folder"` call.** Standard VPX ignores the folder name, so the
+   pack never loads and no video plays (Stranger Things starts its pack this way; LU's own table.vbs for it does too).
+   r9 change: the first `Init` call loads the pack named in the call. `PUPPinDisplay::Init`, file PUPPinDisplay.cpp.
+   KNOWN: LU lists this table as needing the PUP Pack. NOT KNOWN: how LU's engine loads it; we have no LU source.
+   UNDO: remove that one edit; packs started with `B2SInit` are not affected either way.
+2. **Where the dot-matrix display lands.** LU's notes give the rule (dark rectangle in the artwork, shape within 25%) but
+   not the code. Ours also requires artwork on all four sides, because without that it picked the black strip ABOVE the
+   red box in LU's own Stranger Things dmdframe.png. With it: inside the box (184,352, 1520x380).
+   NOT TESTED on Judge Dredd backglass v2.1 (file not here yet).
+3. **Timing freezes are off by default** (`LuTimingSamples = 1` turns them back on).
+4. **Score digits drawn in one call** instead of one per line. Meant to look identical; pixel comparison still to do.
+
+### Agreed with Jason
+- Processor-specific build and newer Mali driver: NOT in r9. One separate test each, after r9 works.
+- HDP support (1080p playfield; our fast path only accepts 3840x2160 today): right after r9 works on the 4KP.
