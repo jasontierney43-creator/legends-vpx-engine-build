@@ -820,3 +820,9 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
 - On the stick: lu01-strangerthings tile + table e99b9d3f..., LU's table.ini/table.vbs/dmdframe.png, jd_l1 ROM and Judge Dredd settings. Judge Dredd tile held back until its table and backglass arrive.
 - STLE.UltraDMD: only black.png and scoreboard-background.jpg copied; the script's other lines that name a picture there are commented out.
 - Alien Star and Game Show use the same new engine: re-run one of them to catch any step backwards.
+
+### r9 - all four test tables on the stick (2027-01-01, 15:40)
+- Judge Dredd v4.1 (2d79a25c...) and backglass "full dmd 2" (b6c526ac...): both match LU's checksums. Renamed on the stick to "Judge Dredd (Bally 1993) v4.1". Display opening on this artwork: 90,386 976x244 of 1158x651, checked by eye.
+- Judge Dredd has NO plunger object (launch button only). Nothing was mapped to PlungerKey, so the ball could not have been launched. Judge Dredd only: JoyPlungerKey = 1 and JoyCTiltKey = 0 (front NUDGE launches; no centre nudge). Not LU's setting: LU leaves JoyPlungerKey empty by default and how it launches here is unknown.
+- Judge Dredd "left fire" and "super game" buttons are not mapped yet.
+- Stranger Things PUP videos: the unpacked older copy from Pin Up Popper, NOT LU's STLEpup.rar (encrypted, no password). All folders and files the script names are present.
