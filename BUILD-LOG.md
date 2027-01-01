@@ -668,3 +668,24 @@ strings verified. Rebuilding with FPS instrumentation now (new md5 to verify on 
 Deploy plan: bridge-push only the DELTAS onto the stick's existing lu01 folder — new VPinballX_GL,
 data/VPinballX.ini, data/gamecontrollerdb.txt, tables/*.directb2s (59MB, fileUuid path), tables/
 *.ini, pinmame/ini/gs_la3.ini — then verify engine md5 on the stick (point of truth).
+
+## LU01 r3 DEPLOYED + VERIFIED on stick (D:\external\lu01) — 2027-01-01 UTC
+Bridge-deployed DELTAS only (rest of the 300MB folder already on the stick from r2). All md5-verified
+by staging back OFF the stick (point of truth):
+- engine/VPinballX_GL      md5 47c096a951987b2c1e211cac2545342d  (EGL platform-display fix + FPS instr)
+- tables/...v1.29.directb2s  59,526,693 bytes (md5 ac207583... = LU catalog) -> sets gs_lu4
+- tables/...v1.29.ini        md5 3fa62f7d... (per-table camera/view)
+- data/VPinballX.ini         md5 7e3608a3... (B2SWindows/PinMAMEWindow/FlexDMD/PUP = 0)
+- data/gamecontrollerdb.txt  md5 22933126... (72B; replaced empty 0B; dodges exFAT copy crash)
+- pinmame/ini/gs_la3.ini     md5 73e1bc9c...
+Launcher lu01.elf on stick unchanged (f2eb22ad, hardcoded /media/usb0/external/lu01) - correct.
+Prior stick engine was 14753784 (old EGL-less); now 14749568 (new). NOT a filename reuse - same
+engine name, new content, verified by md5 (per the no-silent-reuse rule: md5 is the identity).
+
+WHAT THE NEXT CABINET RUN'S LOGS SHOULD SHOW (one run answers all of these):
+- data/vpinball.log: "[lu-playfield] eglGetPlatformDisplayEXT(GBM_KHR) -> ok"  (EGL now engages)
+- "[lu-playfield] EGL x.y initialized" + "owned EGL context current"
+- "[lu-playfield] FIRST PRESENT to panel (slot flip ok) renderW=1920 renderH=1080 panelW=3840 panelH=2160"
+- "[lu-playfield] FPS=NN.N (frames=.. flipOk=.. flipFail=.. asyncReject=..)"  (~1/sec) <- the FPS number
+- VPinMAME: "put_GameName newVal=gs_lu4" + "Game found: ... Game Show (LU-4 Europe)" + roms load (no NOT FOUND)
+- NO "Failed to initialize window" / "glCheckFramebufferStatus 0" (aux windows are off)
