@@ -593,3 +593,19 @@ diff); fixed to preserve EOL -> real diff is 43 ins/1 del.
 
 NOT YET: cabinet test (orientation + async-flip timing are the two confirm items), LU's complete
 ini config applied, and phase 2 aux screens (KmsGbmProducer/KmsPlanePresenter). No stick attached.
+
+## LU01 CLEAN-ROOM APP PACKAGED (from scratch, self-contained) — 2027-01-01 UTC
+Corrected course after grafting LU01 into vpx-engine/vpx-table-test (reused old files = violated
+from-scratch). Reverted vpx-engine to r56 (md5 4406da26). Built LU01 as its OWN app folder.
+
+PACKAGE: lu01-r1.zip (299MB, 254 files) -> extracts to D:\external\lu01\. Self-contained, reuses
+NOTHING from the old engine-era folders.
+  - lu01.elf   (md5 749432ee, GLIBC<=2.17) — fresh clean launcher apps/lu01, execs the engine per
+    the recovered contract: LD_LIBRARY_PATH=engine; VPinballX_GL -Play <table> -PrefPath data.
+    NO sdk/old-graft deps. Built via build-external-app.yml (app=lu01). Fixes this session: C++11
+    (GCC5.4 image), RUNTIME_OUTPUT_DIRECTORY+SUFFIX .elf (dist layout), PinMAMEPath absolute.
+  - engine/VPinballX_GL (md5 51c88925, GLIBC<=2.34, clean-room LU01) + 77 libs + shaders/scripts.
+  - tables/Bally Game Show v1.29.vpx, pinmame/roms/gs_lu4.zip, data/VPinballX.ini (fresh, LU effects).
+DELIVERED to Jason as a zip for his USB workflow (bridge per-file 25MB cap can't take the 170MB
+table / 63MB libavcodec). Phase 1 = PLAYFIELD ONLY (direct KMS scanout). Aux screens = phase 2.
+Awaiting cabinet logs (data/vpinball.log + data/lu01-launch.log): single/orientation/fps.
