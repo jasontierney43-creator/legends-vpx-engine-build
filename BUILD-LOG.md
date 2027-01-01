@@ -572,3 +572,24 @@ ON-CABINET (one session, cfg edits only): (1) as-shipped pipeline=1 + 0.5 + cohe
   -> single+fast? (2) if doubles: cohere=readpx. (3) if still: cohere=finish (proves the fence).
   Logs: per-sec present-split, periodic COHERENCY verdict+cohms, async accept/fallback, banner.
 Not yet deployed (stick not attached). Package: /home/claude/lu01-deploy/LU01.zip.
+
+## LU01 CLEAN-ROOM (from scratch) — 2027-01-01 UTC / 2026-12-31 eve CT
+Per Jason: start from scratch, carry nothing from the old graft except document-proven facts.
+Built stock vpinball@standalone (HEAD afc7c38) + ONLY a new lu_playfield_display module
+(reconstructed from LU's Alien Star log + libdrm/Mali/EGL docs), grafted by a clean patch.
+
+ENGINE: md5 51c88925b5325fd7b3472aaade890308, GLIBC<=2.34, banner "LU01 clean-room playfield
+build ... direct KMS scanout". Workflow: build-vpx-lu.yml. Sources: lu-engine/. First build
+compiled clean (10m32s, no errors).
+
+METHOD (playfield phase 1, faithful to LU's log): skip SDL's GL context; own EGL 1.4 on SDL's
+SHARED kmsdrm drm_fd+gbm_device (DrM master); 4 LINEAR XR24 render slots @1920x1080
+(BackBufferScale 0.5); VPX back buffer re-pointed at the current slot each frame (renders
+DIRECT into the slot, NO blit); present = atomic async page-flip (SRC 1920x1080 -> CRTC panel,
+NO rotation), shared-fd flip drain; initial legacy drmModeSetCrtc then atomic; restore crtc on exit.
+Bugs caught by pre-build checks (before any CI): (1) was opening own drm fd -> not DRM master ->
+would reject every commit; fixed to share SDL's fd. (2) patch flipped all CRLF->LF (fake 4750-line
+diff); fixed to preserve EOL -> real diff is 43 ins/1 del.
+
+NOT YET: cabinet test (orientation + async-flip timing are the two confirm items), LU's complete
+ini config applied, and phase 2 aux screens (KmsGbmProducer/KmsPlanePresenter). No stick attached.
