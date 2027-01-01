@@ -689,3 +689,15 @@ WHAT THE NEXT CABINET RUN'S LOGS SHOULD SHOW (one run answers all of these):
 - "[lu-playfield] FPS=NN.N (frames=.. flipOk=.. flipFail=.. asyncReject=..)"  (~1/sec) <- the FPS number
 - VPinMAME: "put_GameName newVal=gs_lu4" + "Game found: ... Game Show (LU-4 Europe)" + roms load (no NOT FOUND)
 - NO "Failed to initialize window" / "glCheckFramebufferStatus 0" (aux windows are off)
+
+## LU01 r4 — atomic modeset fix (ENOSPC) — 2027-01-01 UTC
+r3 cabinet run: EGL FIX CONFIRMED WORKING (eglGetPlatformDisplayEXT(GBM_KHR)->ok, EGL 1.4 context,
+4 LINEAR XR24 slots built, connector 191/crtc 68/plane 54). Died on ONE new thing:
+"initial drmModeSetCrtc failed: No space left on device" (ENOSPC) -> module bailed -> VPX fallback
+-> "Glad failed". Cause: legacy drmModeSetCrtc can't scale; a 1920x1080 fb against the 3840x2160
+mode is sub-mode -> VOP2 ENOSPC. FIX (scope = initial modeset only): atomic modeset
+(DRM_MODE_ATOMIC_ALLOW_MODESET) with mode blob + CRTC ACTIVE + connector CRTC_ID + plane
+src 1920x1080 -> crtc 3840x2160 (same scaling the per-frame flips use). Per-frame FlipSlot unchanged.
+Engine r4 md5 acfe975d2ac8d9d23b6e59040f0bdfb8, GLIBC<=2.34, "atomic modeset ok" present, legacy
+string removed. Deployed to stick + md5-verified by stage-back. Backglass/configs from r3 unchanged
+(already verified). LOCKED: initial modeset MUST be atomic w/ plane scaling, never legacy setcrtc.
