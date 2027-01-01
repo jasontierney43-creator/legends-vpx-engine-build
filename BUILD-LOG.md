@@ -609,3 +609,13 @@ NOTHING from the old engine-era folders.
 DELIVERED to Jason as a zip for his USB workflow (bridge per-file 25MB cap can't take the 170MB
 table / 63MB libavcodec). Phase 1 = PLAYFIELD ONLY (direct KMS scanout). Aux screens = phase 2.
 Awaiting cabinet logs (data/vpinball.log + data/lu01-launch.log): single/orientation/fps.
+
+## LU01 package corrected -> lu01-r2.zip — 2027-01-01 UTC
+Jason's audit caught two missing app files in r1. Bare-minimum app file set (per his hot-dawgs
+sample, MINUS COPYRIGHT.txt and MINUS CHECK-FILES.bat): <app>.elf, <app>.png, <app>.xml,
+external_controller_db.txt.
+r1 was missing: lu01.png (640x960 menu tile; made one in the house VPX-Table-Test style) and
+external_controller_db.txt (copied from sdk/controls/). Added both + an empty logs/.
+"html" Jason asked about = the VPX engine's own assets (engine/assets/vpx.html, engine/scripts/
+vbsdoc_outdated.html) -- already present inside engine/; no app-level html exists on the stick.
+SHIPPED: lu01-r2.zip (299MB). Supersedes r1. engine md5 51c88925, launcher 749432ee. Awaiting logs.
