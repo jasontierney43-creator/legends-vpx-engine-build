@@ -833,3 +833,16 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
 - Difference from LU: their newer engine plays through miniaudio (BASS skipped); ours uses BASS. Same setting, different player.
 - UNDO: remove the Sound3D line.
 - Next build, pending Jason's yes: D-pad up (hat 0 up on "ATG game console"; VPX ignores hats) launches the ball on tables without a plunger; Judge Dredd front NUDGE back to a nudge.
+
+### r9 RESULT (2027-01-01 evening, all four tables ran, engine e6114691 confirmed on the stick)
+| Table | Average FPS | Seconds at 58+ | Graphics chip |
+|---|---|---|---|
+| Stranger Things | 59.7 | 94% | 99% |
+| Judge Dredd (2560x1440) | 53.5 (52.7 lowest) | 0% | 99% |
+| Alien Star (SSF on) | 59.8 | 95% | 97% |
+| Game Show mod | 60.0 | 99% | 90-92% |
+- No dropped frames, screen errors or crashes; all closed normally with HOME x3. Jason: PUP worked, SSF worked, all felt good.
+- Judge Dredd is limited by the graphics chip (main processor thread ~50% busy). LU lists 56 for it. Stranger Things is at the limit of BOTH: ~16.6 ms of processor work per frame.
+- Mali kernel driver on the cabinet: g13p0-01eac0.
+- Sound: cabinet has an 8-channel USB device (ICUSBAUDIO7D); system mixer opens it with 8 channels. The record shows the mixer, not how many channels our engine feeds it; the SSF result rests on Jason's ears.
+- OPEN: Stranger Things callouts do not quiet the music. Cause in stock VPX, not a config: (a) PUPPinDisplay playpause/playresume are "Not implemented" (seen in the log, 2 and 5 times); (b) SendMSG FN 11 (volume) only stores the number in PUPScreen and never reaches what is already playing. The script asks for music at 40 during a callout and back to 80 after 2.2 s.
