@@ -739,3 +739,18 @@ SUPERSEDES the r3 "ROM ... SOLVED + LOCKED" entry and the directb2s claims in r3
   nvram; 8s watchdog. Display code unchanged from r5.
 - data/VPinballX.ini 0765dd59459cf7a1c5d5be2d9e06f95d: + BGSet=1, ScreenPlayerX/Y/Z 0/8/90 (app #1 values).
 - pinmame/nvram/gs_lu4.nv fae0a71cc0cb0281791d6fd8ce09c049: copied from app #1 on the stick.
+
+## LU01 r6 cabinet run — upright, correct picture, but 42 FPS — 2027-01-01 12:14 CST
+- Jason's photo: single, upright, full screen. Flippers work. HOME x3 closed cleanly, nvram rewritten.
+- FPS 42.0-44.1 (68 readings), 0 dropped. GPU-bound: ~23.7 ms/frame, vblank wait 0.
+- CAUSE (source + log): internal render was 3840x2160, not 1080p. VPX reads BackBufferScale only from [Standalone]; lu01
+  had it in [Player] (ignored), and the table ini (copied from app #1) set 1.0, which overrides the main ini. LU logs
+  "Scaled Drawable Size: 1920x1080"; ours never did. CORRECTION: r5's 60.0 was therefore ALSO a 4K internal render.
+- LOCKED: BackBufferScale = 0.5 in [Standalone] AND in every table ini. Check for the "Scaled Drawable Size" log line.
+
+## LU01 r7 DEPLOYED + md5-verified off the stick — 2027-01-01
+- engine c7c65ae266bc320e9fcec70c249ec2fd (run 53179233504): + analogue plunger (new lu_plunger.cpp: pullrod_gsensor
+  ABS_DISTANCE -> Player::MechPlungerIn, per-pull log). Display and exit code unchanged from r6.
+- data/VPinballX.ini cfbc78fff1da8b3c3be686fd1fc9210a: BackBufferScale moved to [Standalone]; PlungerAxis=0.
+- tables/*.ini 7863aa91aa4bc829abbc2816495995aa: BackBufferScale 1.0 -> 0.5.
+- Plunger bench-tested with simulated sensor events only; real pull and r7 FPS UNVERIFIED until the cabinet run.
