@@ -723,3 +723,19 @@ SUPERSEDES the r3 "ROM ... SOLVED + LOCKED" entry and the directb2s claims in r3
 - NOT in r5: analogue plunger, nudge sensor, DMD/backglass.
 - New log lines: button raw=, PIXELS (GL vs memory at 5 points), FPS with gpu/vblank/commit waits, CRASH backtrace.
 - UNVERIFIED until cabinet run: everything after prerender (orientation, coherency, fps).
+
+## MILESTONE: LU01 r5 cabinet run — locked 60.0 FPS, single, not mirrored — 2027-01-01 11:55 CST
+- 149 one-second readings, all 60.0 after the first; 9,079 flips, 0 failed, 0 dropped; ~6 ms/frame spare (vblank wait).
+- GL vs memory matched at every sampled point (no coherency fault). HOME x3 exit worked.
+- SCOPE of that number: playfield only, desktop view, no game in play. Not yet measured: cabinet view, live game, 3 screens.
+- Jason: single image, not mirrored, wrong orientation, score display at lower left, nudge + coin OK, start did not start a game.
+- Orientation cause (source): lu01 ini lacked [Player] BGSet=1 -> VPX desktop view. LOCKED: BGSet=1.
+- Start: presses reached the engine (raw 9). Display showed "FACTORY SETTING" and lu01 had no nvram. Likely cause, not proven.
+- LOCKED (the working recipe): owned context kept current, slot-sized back buffer, final quad Y-negated, 1-frame fence
+  latency, 4 LINEAR slots, non-blocking atomic flip without PAGE_FLIP_ASYNC.
+
+## LU01 r6 DEPLOYED + md5-verified off the stick — 2027-01-01
+- engine f91d84238dd614b8ab51fdc3159c98c0 (run 53177091675): HOME x3 now closes the table normally so PinMAME saves
+  nvram; 8s watchdog. Display code unchanged from r5.
+- data/VPinballX.ini 0765dd59459cf7a1c5d5be2d9e06f95d: + BGSet=1, ScreenPlayerX/Y/Z 0/8/90 (app #1 values).
+- pinmame/nvram/gs_lu4.nv fae0a71cc0cb0281791d6fd8ce09c049: copied from app #1 on the stick.
