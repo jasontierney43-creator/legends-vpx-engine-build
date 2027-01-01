@@ -780,3 +780,14 @@ Unchanged: engine libraries, lu01.elf, stock Game Show vpx/ini/directb2s, gs_lu4
 - Fix: gamecontrollerdb.txt (72 B, 22933126...) placed in data-alienstar and data-gameshow-mod. Engine and all other files unchanged.
 - LOCKED: every new PrefPath folder MUST ship with VPinballX.ini AND gamecontrollerdb.txt (the only two files VPX copies itself).
 - Seen in the log: GPU governor=performance, 900 MHz = its maximum. A low GPU clock is ruled out as the cause of 42 FPS.
+
+## 2027-01-01 — LU01 r8 RESULT: 60 FPS ON ALL THREE SCREENS, TWO TABLES (MILESTONE)
+Same engine as deployed (2a27ebd7...), runs 13:21 and 13:24, both clean exits, plunger fine, 0 dropped frames, 0 flip failures, 0 backglass/DMD errors.
+| Table | mean | median | readings >= 58 | lowest |
+| Alien Star v3.0.2 | 59.6 | 60.0 | 94% of 151 | 45.5 (draw-timing freeze) |
+| Game Show Fidiko mod | 59.7 | 60.0 | 97% of 145 | 41.0 (draw-timing freeze) |
+- Every Game Show dip after startup lines up with our own timing samples. Alien Star: 4 of 9 do, 1 is startup, 4 are small (56-57).
+- GPU is nearly full: load 93-98% at 900 MHz; a drained frame is ~16-17 ms (scene ~11-12, tonemap ~2.1, AA ~1.5). Little headroom for heavier tables or PuP video.
+- Score screen on Game Show: each repaint costs ~108 ms CPU on the shared aux thread (max ~6 repaints/s). Playfield not affected; scores may look slow. Likely SDL scanline digit drawing (FillPath) - not yet measured.
+- CAUSE OF THE OLD 42 FPS NOT ISOLATED: r8 changed refraction AND the table (mod vs stock). Stock v1.29 tile (lu01) has not been run on r8. Alien Star was never run on r7.
+- LOCKED until disproved: Refraction=0, RaytracedBallShadows=0 (LU values, now honoured).
