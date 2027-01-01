@@ -631,3 +631,40 @@ no /tmp). Deployed ONLY lu01.elf to the stick via the bridge (16KB, under the ca
 stick -- no re-zip/re-extract needed. LOCKED LEARNING: cabinet runs external apps from /tmp/retrofe;
 launchers MUST hardcode /media/usb0/external/<app> for engine/table/data, never self-locate.
 Awaiting relaunch logs (logs/output.txt, data/vpinball.log, data/lu01-launch.log).
+
+## LU01 r3 — EGL platform-display fix + gs_lu4 restored + FPS instrumentation — 2027-01-01 UTC
+Second cabinet run (EGL-less lu01) crashed. Log root-causes, all now fixed in ONE build:
+
+1. **EGL (the real crash):** lu module used legacy `eglGetDisplay(gbm_device)` -> Mali returned
+   EGL_NO_DISPLAY -> lu bailed -> VPX fell back to stock SDL -> died on the 3-screen cabinet.
+   FIX: `eglGetPlatformDisplayEXT(EGL_PLATFORM_GBM_KHR, gbm_dev)` first, legacy fallback, per-step
+   EGL logging. Verified on cabinet earlier that legacy path fails; platform path is the documented
+   Mali/GBM requirement.
+
+2. **ROM gs_la3 vs gs_lu4 — SOLVED + LOCKED:** the table SCRIPT hardcodes cGameName="gs_la3"
+   (verified in the .vpx). The ROM name is OVERRIDDEN to the LU-4 family by the BACKGLASS:
+   the .directb2s carries `<GameName Value="gs_l4" />`, which B2S applies at data-load (before any
+   window) -> VPinMAME loads gs_lu4 (u27-lu4.rom, present in gs_lu4.zip). Without the .directb2s
+   (r1/r2 had none) only the script's gs_la3 survives -> wants gshw_u27.l3 (NOT in gs_lu4.zip) -> fail.
+   FIX: ship the real .directb2s (59MB) + per-table ini + pinmame/ini/gs_la3.ini. gs_lu4.zip ALONE is
+   sufficient (Dec-31 vpx-table-test proved it; r13's extra gs_la3.zip was belt-and-suspenders).
+
+3. **Aux-window crash — LOCKED (already solved r13-r15):** secondary SDL windows
+   (B2SWindows/PinMAMEWindow/FlexDMD/PUP) = "glCheckFramebufferStatus 0" on this one-KMSDRM-window
+   cabinet. Confirmed in SOURCE: FormBackglass/FormDMD honor B2SWindows=0 by loading the data
+   (ROM name still applied) then RETURNING before creating the SDL window. So B2SWindows=0 gives
+   gs_lu4 AND no aux window. DO-NOT-CHANGE for phase 1: B2SWindows=PinMAMEWindow=FlexDMDWindow=
+   PUPWindows=0.
+
+4. **gamecontrollerdb copy crash:** pre-placed data/gamecontrollerdb.txt so VPX skips the exFAT
+   std::filesystem copy that threw "Operation not permitted".
+
+5. **FPS instrumentation added to lu module:** FIRST-PRESENT marker + ~1Hz
+   `FPS=.. (frames/flipOk/flipFail/asyncReject)`, so ONE cabinet run yields the FPS number, not just
+   a render. (prior builds logged the render path but no FPS.)
+
+Engine (EGL-only, pre-FPS): md5 65f2ea3b62752dc6b44991dae2dc88c9, GLIBC<=2.34, banner + EGL-fix
+strings verified. Rebuilding with FPS instrumentation now (new md5 to verify on the stick).
+Deploy plan: bridge-push only the DELTAS onto the stick's existing lu01 folder — new VPinballX_GL,
+data/VPinballX.ini, data/gamecontrollerdb.txt, tables/*.directb2s (59MB, fileUuid path), tables/
+*.ini, pinmame/ini/gs_la3.ini — then verify engine md5 on the stick (point of truth).
