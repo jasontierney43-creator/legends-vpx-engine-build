@@ -619,3 +619,15 @@ external_controller_db.txt (copied from sdk/controls/). Added both + an empty lo
 "html" Jason asked about = the VPX engine's own assets (engine/assets/vpx.html, engine/scripts/
 vbsdoc_outdated.html) -- already present inside engine/; no app-level html exists on the stick.
 SHIPPED: lu01-r2.zip (299MB). Supersedes r1. engine md5 51c88925, launcher 749432ee. Awaiting logs.
+
+## LU01 launcher crash FIXED (stick-path) — 2027-01-01 UTC
+First cabinet run of lu01 CRASHED. logs/output.txt showed: the AtGames front-end (retrofe) copies the
+app's small files to /tmp/retrofe and runs lu01.elf FROM THERE, leaving big engine/ + tables/ on the
+USB. My launcher self-located via /proc/self/exe -> base=/tmp/retrofe -> exec /tmp/retrofe/engine/
+VPinballX_GL = "No such file or directory" -> abort. (This is why stock vpx-table-test HARDCODED the
+stick path.) FIX: launcher appDir() now returns hardcoded "/media/usb0/external/lu01". Rebuilt
+lu01.elf (md5 f2eb22adc143607fdabbf6a0acc1c496, GLIBC<=2.17, baked path=/media/usb0/external/lu01,
+no /tmp). Deployed ONLY lu01.elf to the stick via the bridge (16KB, under the cap) + verified md5 on
+stick -- no re-zip/re-extract needed. LOCKED LEARNING: cabinet runs external apps from /tmp/retrofe;
+launchers MUST hardcode /media/usb0/external/<app> for engine/table/data, never self-locate.
+Awaiting relaunch logs (logs/output.txt, data/vpinball.log, data/lu01-launch.log).
