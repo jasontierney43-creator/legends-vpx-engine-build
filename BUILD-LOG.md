@@ -826,3 +826,10 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
 - Judge Dredd has NO plunger object (launch button only). Nothing was mapped to PlungerKey, so the ball could not have been launched. Judge Dredd only: JoyPlungerKey = 1 and JoyCTiltKey = 0 (front NUDGE launches; no centre nudge). Not LU's setting: LU leaves JoyPlungerKey empty by default and how it launches here is unknown.
 - Judge Dredd "left fire" and "super game" buttons are not mapped yet.
 - Stranger Things PUP videos: the unpacked older copy from Pin Up Popper, NOT LU's STLEpup.rar (encrypted, no password). All folders and files the script names are present.
+
+### r9 - 7.1 (SSF) test, Alien Star only (2027-01-01, 15:55)
+- CORRECTION to the old "7.1 surround" note: Jason says his 4KP HAS 7.1. LU's Sound3D=0 default was not evidence against it; LU's Alien Star package and May ini use Sound3D=5 (SSF).
+- Changed on the stick: data-alienstar/VPinballX.ini gets Sound3D = 5 (21f4c36a...); lu01-alienstar.elf c6da5173... also records the sound hardware and open channel counts to data-alienstar/sound-probe.log. Engine e6114691... and the other three tables unchanged (stereo).
+- Difference from LU: their newer engine plays through miniaudio (BASS skipped); ours uses BASS. Same setting, different player.
+- UNDO: remove the Sound3D line.
+- Next build, pending Jason's yes: D-pad up (hat 0 up on "ATG game console"; VPX ignores hats) launches the ball on tables without a plunger; Judge Dredd front NUDGE back to a nudge.
