@@ -48,3 +48,16 @@ Instrumentation (decisive single run): per-sec fps; frametime split (render / sw
 ## Build/test plan
 - Build engine via build-vpx-fork; new `lu-clone` app folder; Game Show table for load. Heavily instrumented; levers default to the safest (lu.latency=1, lu.async=0) first.
 - First cabinet run answers: does gbm_surface 1-frame-latency overlap (fps up, single)? Then toggle lu.async to test the buffer-free-rate lever. One session, decisive.
+
+## REFINED after re-reading the SDK present code (the decisive constraint)
+- swapAcceleratedDisplay (gbm_surface path) blocks in eglSwapBuffers on the CURRENT frame's GPU -> it structurally CANNOT overlap (you render into the window surface, so present is tied to this frame). Confirms: the coherent gbm_surface path is inherently serial.
+- Therefore OVERLAP requires the FBO ring (render into slot FBOs, flip a previous slot). That path overlaps (~41fps proven) but doubles: on tile-based Mali the GPU's writeback to the slot's dma_buf is not guaranteed complete at EGL-fence signal (the existing clientWaitSync on the pending slot does NOT fix it); a global glFinish DOES, but it drains the whole GPU incl. the current frame -> serial (~22fps).
+- So the ONE problem to solve = a PER-SLOT writeback flush for the pending slot (rendered last frame, already done) that forces its dma_buf to be materialized WITHOUT draining the current frame's GPU.
+
+### Coherency-fix levers to A/B in one cabinet session (ring.cohere)
+- 0 none    : baseline (doubles) — control.
+- 1 finish  : global glFinish on pending FBO (single, but serial ~22) — correctness reference.
+- 2 readpx  : glReadPixels(1px) on the pending FBO before its flip. glReadPixels forces that FBO to be materialized in memory (per-slot writeback), and since the pending slot finished last frame it should be cheap and NOT drain the current frame. (Build log notes the READ VALUE is unreliable on these FBOs — irrelevant; we use it only to force writeback.) -> candidate for single + overlap.
+- 3 glflush : glBindFramebuffer(pending)+glFlush only (lighter than finish; may be insufficient) — datapoint.
+- plus present.asyncflip lever (frees buffers immediately; LU uses async_pageflip=1; rockchip atomic-async is historically unsupported so this may fall back — the retry-without-async path logs which).
+Decisive run: cohere=readpx first (hoped single+~40). If it doubles -> cohere=finish proves correctness; if readpx is single AND fast -> that's the unlock.
