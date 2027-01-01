@@ -714,3 +714,12 @@ SUPERSEDES the r3 "ROM ... SOLVED + LOCKED" entry and the directb2s claims in r3
 - r5 also fixes, found by reading ahead (not yet seen on cabinet): Player::Init resets back buffer to 3840x2160;
   direct-to-FBO scanout is vertically mirrored (the r51 symptom); no GPU-finished wait before a flip; stale slot
   binding; GL cleanup ran with no context. PAGE_FLIP_ASYNC removed (already LOCKED as unsupported).
+
+## LU01 r5 DEPLOYED + md5-verified off the stick — 2027-01-01 UTC (Dec 31 late, CST)
+- engine/VPinballX_GL 456a2b37ff5cbf722409e7d0e9721f25 (14,763,088 B, Actions run 53096515722)
+- data/VPinballX.ini 707c88c7421ea904a8bc37db765d79b0 (added GamepadOverride=0 + app #1 Joy* map; JoyExitGameKey omitted:
+  stock has no LongPress and 10 is Start). tables/*.vpx 60edd0d8... (gs_lu4). lu01.elf f2eb22ad unchanged. Rest unchanged.
+- HOME x3 exit (raw 12, 3 presses in 2s) approved by Jason; restores CRTC, syncs logs, exits.
+- NOT in r5: analogue plunger, nudge sensor, DMD/backglass.
+- New log lines: button raw=, PIXELS (GL vs memory at 5 points), FPS with gpu/vblank/commit waits, CRASH backtrace.
+- UNVERIFIED until cabinet run: everything after prerender (orientation, coherency, fps).
