@@ -701,3 +701,16 @@ src 1920x1080 -> crtc 3840x2160 (same scaling the per-frame flips use). Per-fram
 Engine r4 md5 acfe975d2ac8d9d23b6e59040f0bdfb8, GLIBC<=2.34, "atomic modeset ok" present, legacy
 string removed. Deployed to stick + md5-verified by stage-back. Backglass/configs from r3 unchanged
 (already verified). LOCKED: initial modeset MUST be atomic w/ plane scaling, never legacy setcrtc.
+
+## CORRECTION (LU01 r5 work) — ROM cause and r4 crash cause — 2027-01-01 UTC
+SUPERSEDES the r3 "ROM ... SOLVED + LOCKED" entry and the directb2s claims in r3: THOSE WERE WRONG.
+- REAL ROM CAUSE: app #1's table was patched 2026-12-28 ~16:46 CST. Exactly 2 bytes differ from the LU-catalog
+  table (offsets 170572592-3: "a3"->"u4"), i.e. script cGameName "gs_la3" -> "gs_lu4". Patched md5
+  60edd0d85f2b01a2d3263aa5ac8cdb5e (read off D:\external\vpx-table-test); original d45a0ad6.... The patch was never
+  logged. lu01 was given the unpatched original. The .directb2s does NOT set the ROM (r4 run disproved it).
+- LOCKED: Game Show on gs_lu4.zip requires table md5 60edd0d8....
+- r4 CRASH CAUSE (source): Player::RenderStaticPrepass calls SDL_GL_MakeCurrent(window, m_sdl_context); our patch
+  leaves m_sdl_context null, which releases the owned context -> glCheckFramebufferStatus = 0. Not a size mismatch.
+- r5 also fixes, found by reading ahead (not yet seen on cabinet): Player::Init resets back buffer to 3840x2160;
+  direct-to-FBO scanout is vertically mirrored (the r51 symptom); no GPU-finished wait before a flip; stale slot
+  binding; GL cleanup ran with no context. PAGE_FLIP_ASYNC removed (already LOCKED as unsupported).
