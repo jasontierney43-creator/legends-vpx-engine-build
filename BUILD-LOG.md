@@ -792,7 +792,7 @@ Same engine as deployed (2a27ebd7...), runs 13:21 and 13:24, both clean exits, p
 - CAUSE OF THE OLD 42 FPS NOT ISOLATED: r8 changed refraction AND the table (mod vs stock). Stock v1.29 tile (lu01) has not been run on r8. Alien Star was never run on r7.
 - LOCKED until disproved: Refraction=0, RaytracedBallShadows=0 (LU values, now honoured).
 
-## LU01 r9 - IN PROGRESS (2027-01-01), not built, not on the stick
+## LU01 r9 (2027-01-01) - built and on the stick, NOT YET RUN on the cabinet
 
 ### Places where we differ from, or cannot confirm, what LU does
 Jason asked for these to be noted in case LU did something for a reason. Check here first if the feature misbehaves.
@@ -804,11 +804,19 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
    UNDO: remove that one edit; packs started with `B2SInit` are not affected either way.
 2. **Where the dot-matrix display lands.** LU's notes give the rule (dark rectangle in the artwork, shape within 25%) but
    not the code. Ours also requires artwork on all four sides, because without that it picked the black strip ABOVE the
-   red box in LU's own Stranger Things dmdframe.png. With it: inside the box (184,352, 1520x380).
+   red box in LU's own Stranger Things dmdframe.png. With it: inside the box and centred (196,352, 1520x380).
    NOT TESTED on Judge Dredd backglass v2.1 (file not here yet).
 3. **Timing freezes are off by default** (`LuTimingSamples = 1` turns them back on).
-4. **Score digits drawn in one call** instead of one per line. Meant to look identical; pixel comparison still to do.
+4. **Score digits drawn in one call** instead of one per line. Compared on 400 shapes: identical, except that solid patches one pixel wide, which the old code dropped, are now filled.
 
 ### Agreed with Jason
 - Processor-specific build and newer Mali driver: NOT in r9. One separate test each, after r9 works.
 - HDP support (1080p playfield; our fast path only accepts 3840x2160 today): right after r9 works on the 4KP.
+
+### r9 build
+- Engine e61146915a28ea63dc41455d2f70df9b (14,918,408 B), run 53195939540, source a2785e4, GLIBC <= 2.34, VPX afc7c38. Replaces r8 2a27ebd7... Engine libraries, shaders, scripts unchanged (compared file by file).
+- New: several pictures per screen (B2S art, PUP video, dot-matrix), LU's dot style, DMDFrame, per-table BackBufferScale (0.666666 -> 2560x1440), PUP packs started by script, Mali driver version in the log ([lu-perf] DRIVER).
+- Checked off the cabinet: all edited files compile clean; stacking, turning, hiding and fallback run with a stand-in display under a memory checker. NOT checked off the cabinet: real video decoding speed, FPS, late-made windows.
+- On the stick: lu01-strangerthings tile + table e99b9d3f..., LU's table.ini/table.vbs/dmdframe.png, jd_l1 ROM and Judge Dredd settings. Judge Dredd tile held back until its table and backglass arrive.
+- STLE.UltraDMD: only black.png and scoreboard-background.jpg copied; the script's other lines that name a picture there are commented out.
+- Alien Star and Game Show use the same new engine: re-run one of them to catch any step backwards.
