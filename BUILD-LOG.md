@@ -1018,3 +1018,5 @@ Engine source 8915ca7, launcher later in the same branch. `lu01/engine-3399/VPin
 - Finish in the chip: possible on r14, no useful gain; stays off. Its "chip" times are not reliable (29.5 FPS with 5.8 ms).
 - Chip smoothing 4x: works, Alice 58.1. Steady 30 at 1080p with it: 28.2 / 29.4 / 29.9. Soft shadows 13.5, reflections 25.9 (neither uses only-what-changed).
 - r18 driver: loads, makes a context, aborts inside the driver right after the 4 screen buffers, both runs. Dropped.
+
+- 2027-01-02 10:40: lighter maths switched off (LuLighterMaths = 0) in the three RK3399 table tiles on the stick, at Jason's OK. Settings only; engine-3399 still 9c751cea, 4KP engine still fba5af29. Next: he plays all three; read speed and pictures from their logs.
