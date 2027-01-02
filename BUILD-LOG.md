@@ -846,3 +846,23 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
 - Mali kernel driver on the cabinet: g13p0-01eac0.
 - Sound: cabinet has an 8-channel USB device (ICUSBAUDIO7D); system mixer opens it with 8 channels. The record shows the mixer, not how many channels our engine feeds it; the SSF result rests on Jason's ears.
 - OPEN: Stranger Things callouts do not quiet the music. Cause in stock VPX, not a config: (a) PUPPinDisplay playpause/playresume are "Not implemented" (seen in the log, 2 and 5 times); (b) SendMSG FN 11 (volume) only stores the number in PUPScreen and never reaches what is already playing. The script asks for music at 40 during a callout and back to 80 after 2.2 s.
+
+## VPX Liberty r10 -- 2027-01-01 (the LU01 engine, renamed by Jason)
+
+**Name:** the project and engine are now **VPX Liberty**. Folder names on the stick are still `lu01*` for this build.
+
+**Changed**
+- Loading screen on all three panels (3D-rendered US flag + Liberty Bell), shown before the table file is read. `engine/loading/{playfield,dmd,backglass}.jpg`, stored turned the way each panel scans. Logged as `[liberty-loading]`.
+- PUP sound: volume, pause, resume and stop now act on the running music (stock VPX only stored them or said "Not implemented"); looping music no longer grows memory.
+- D-pad reaches VPX as extra buttons: ini value 25 up, 26 right, 27 down, 28 left.
+- Judge Dredd: `JoyPlungerKey = 25` (D-pad up launches), `JoyCTiltKey = 1` (front NUDGE nudges again).
+- Two table pictures per run (20 s, 60 s) saved to the data folder as `table-picture-1/2.png`, for the menu tiles.
+- New tiles and names for every table; two extra comparison tiles: `lu01-judgedredd-driver` (Mali g13p0 driver, tried in a child process first, falls back and logs it) and `lu01-strangerthings-cpu` (same source, `-mcpu=cortex-a76.cortex-a55`).
+
+**Unchanged:** all 77 engine libraries, every table file, ROMs, PUP pack, Alien Star / Game Show / Stranger Things settings, all five older launchers.
+
+**md5:** VPinballX_GL 56cfb64c07ce1c09503e60f19cdf4083, VPinballX_GL-a76 487699bfe77ab8bf98912c49c4f38827 (read back from the stick). CI run 53218962900.
+
+**Checked off-cabinet only:** music control against real audio/video files, D-pad logic, picture scaling, compile. **Not yet proven on the cabinet:** the loading screen's display hand-over, the g13 driver, callout ducking in Stranger Things.
+
+**Planned next (Jason):** HDP support; then a table manager that lists LU's tables with pictures, sends the user to the download pages and packs the files to the stick over wifi; one small self-contained folder per table with one shared engine.
