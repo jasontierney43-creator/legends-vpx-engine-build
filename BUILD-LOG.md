@@ -935,3 +935,11 @@ Source commit 1f107af. Screens found by lu_screens (4KP, HA9919, two-screen cabi
 
 **Unchanged:** the 4KP engine (r12) and the five other tiles.
 **State:** on the stick, 36 of 36 files read back with matching md5. NOT yet run on a cabinet.
+
+### r14 cabinet result, RK3399 (HA8819), Alice, 1280x720 playfield, 1920x1080 backglass
+- Started first time. Loading pictures on both screens, playfield and backglass correct (Jason), 8 of 8 plunger pulls full range, HOME x3 clean exit, no flip failures, no GL errors.
+- FPS over 128 readings: avg 24.3, min 22.9, max 25.1.
+- GPU bound: Mali-T860 at 800 MHz, load 96-99%, about 40 ms per frame. CPU about 17-25 ms per frame (script 5, physics 3.5-12.6, submit 5.5-7.8).
+- Temperature 42C max, about 900 MB free, loading 17 s. libudev is present on the cabinet, so the stand-in was not used.
+- Backglass costs 7-36 ms of GPU each time it changes, but it changes rarely (0 to 2 per second).
+- No per-pass GPU timing in this build, so which effect costs most is not known yet.
