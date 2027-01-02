@@ -882,3 +882,11 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
 - `LuPullLaunch` ([Standalone], **off**): a fast plunger release also presses the launch button. Waiting for Jason's yes.
 **Unchanged:** all libraries, tables, ROMs, settings, launchers, loading pictures, driver folder.
 **md5:** VPinballX_GL 90d57a6e079517d2865e381ac3ee7108, VPinballX_GL-a76 6c5f6782925d3d9f66757e0f783d4b5c (read back from the stick). CI run 53233850042.
+
+## VPX Liberty r11 — cabinet results (2027-01-01, 4KP)
+- D-pad up launches the ball on both Judge Dredd tiles (log: D-PAD now: UP, then play).
+- Judge Dredd, normal driver: 53.8 fps average, steady (52.4 min). Newer driver g13p0: 54.2 average, 48.9 to 57. Its dips came with heavier scenes (up to 52k triangles); the normal run never reached those scenes, so the dips are not proven to be the driver. GPU 99% on both at 2560x1440. LU lists 56 fps for this table.
+- Alien Star 59.9 fps, Game Show mod 60.0 fps.
+- Loading pictures: playfield only. Display control refused for the first 2.2 s on every run; the DMD and backglass are not opened until the table is running. To fix in r12.
+- SSF bug found on Alien Star: 13 sounds fail to load with Sound3D=5 (BASS error 21). They match stereo recordings; BASS 3D sounds must be mono. Judge Dredd has 15 stereo sounds and Game Show v1.29 has 31, so SSF must not go on for all tables until the engine handles stereo files.
+- Alien Star and Game Show wheel icons remade from cabinet screenshots and put on the stick.
