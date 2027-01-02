@@ -990,3 +990,15 @@ GPU ms per step at 720p as shipped: scene 23.3-24.1, tonemap 8.6-8.9, FXAA 9.7-9
 - Fireball: avg 19.9, min 18.8, max 21.0. Backglass redrawn 5-16 times a second; calm third 20.5 FPS, busy third 19.5 FPS.
 - Abra Ca Dabra: avg 14.6, min 13.7, max 15.4. CPU "submit" 48-50 ms per frame against 5.5 on Alice, 5 buffer updates per frame, mali-utility thread at 35%. Likely the driver copying a large shared vertex buffer on each small update; not proven yet.
 - Both clean: no flip failures, temperature 54C max, about 600 MB free.
+
+## VPX Liberty r17, RK3399 only (2027-01-02, ON the stick, not yet run on the cabinet)
+Engine source 8915ca7, launcher later in the same branch. `lu01/engine-3399/VPinballX_GL` md5 9c751cea6a6b913641b8344eac3286db. Libraries unchanged. 4KP engine read back: fba5af292f737f2cf468e48e828030f4 (r12, unchanged), all 8 of its settings files unchanged.
+- New, each its own setting under [Standalone], all forced off on any board that is not an RK3399: LuLighterMaths, LuOwnBuffers, LuFastCores, LuFrameLock (2 = steady 30), LuRedrawChanged, LuChipFinish, LuChipSmoothing (2/4).
+- Table tiles: first three on, LuRedrawChanged on, FXAA 0, chip finish and chip smoothing off until the cabinet test.
+- LOCKED: lighter maths must keep places, distances, texture coordinates and the see-through value in 32 bits (lists in lu_tune.cpp). Without them Fireball's playfield is white (light falloff = distance to the 4th power) and Abra Ca Dabra's plastics lose their glow (alpha 0.9999 becomes 1). r16's "lighter maths" had this fault; Alice does not show it. LuLighterMaths = 2 is the old way, for measuring only.
+- Mirror fault with FXAA = 0 fixed. Each moving part has its own vertex block.
+- Redraw only what changed (lu_redraw): drawing lists of two pictures compared, changed areas on a 32-dot grid, both picture buffers and the 4 screen slots brought up to date by age. Ball positions are ignored for objects without a shadow light.
+- Finish in the chip: needs two outputs with read-back; the chip is asked (FRAGMENT_SHADER_FRAMEBUFFER_FETCH_MRT_ARM) and it switches itself off if not. The whole table is then drawn upside down.
+- Off-cabinet test (x86 build, software drawing, 16-bit numbers honoured), tables playing themselves, quick repaint against full repaint: Alice 178+ checks, Fireball 183+, Abra Ca Dabra 277+, none wrong. Painted in play: Alice about 12-29 %, Fireball 13 %, Abra 5 %. Speed cannot be judged there.
+- NOT testable off-cabinet: chip edge smoothing, the ARM form of the read-back, real speed.
+- Tests: `lu01-speedtest` 34 runs, 3 tables play themselves, per-picture work against 16.33 / 32.7 ms, picture check on the real chip, speed limits, chip counters (asked, not forced). `lu01-driver18`: Mali r18p0 user driver (Rockchip, md5 0bd0d3086ca8a5226c1ff06769aff61d, needs glibc 2.17) from the stick, in memory only, tried in a child process; 13 runs. Cabinet kernel half is r8p0 / interface 10.6. Check the licence terms before sharing Liberty with it.
