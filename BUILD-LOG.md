@@ -956,3 +956,37 @@ Source commit 1f107af. Screens found by lu_screens (4KP, HA9919, two-screen cabi
 - Cause (Claude's omission): the run folders had no gamecontrollerdb.txt. VPX then copies it with std::filesystem::copy, the USB drive answers "Operation not permitted", and VPX ends. Nothing about the tested settings was measured.
 - LOCKED: every settings folder (PrefPath) on the USB drive must already hold gamecontrollerdb.txt and VPinballX.ini. These are the only two files VPX copies this way.
 - Fix: the test tile writes the file into each run folder itself, and ends the series when the first two runs fail, with the reason in RESULTS.txt. Only lu01-speedtest.elf changed (md5 5269f3ea0cb1c979638d6a5e8b9805e6). The engine r16 is unchanged.
+
+## 2027-01-02 00:10: r16 speed test results, RK3399, Alice (16 of 16 runs finished), plus Fireball and Abra Ca Dabra by hand
+
+| Run | Avg FPS |
+|---|---|
+| 720p as shipped (r14 settings) | 25.2 |
+| 720p, 16-bit pixel programs ("lighter maths") | 35.2 |
+| 720p, FXAA off | 31.7 |
+| 720p, R11F_G11F_B10F buffer | 26.4 |
+| 720p, background drawn inside the picture | 25.4 |
+| 720p, MaxTexDimension 1024 | 25.1 |
+| 720p, no ready-made background | 13.5 |
+| 720p, all savings | 53.0 (lowest 52.4) |
+| 720p, all savings except lighter maths | 32.1 |
+| 720p, same, locked to 30 | 29.5 (404 of 414 pictures stayed exactly 2 refreshes) |
+| 540p as shipped / all savings / all except maths | 40.9 / 59.8 / 47.2 |
+| 360p as shipped | 59.8 |
+
+GPU ms per step at 720p as shipped: scene 23.3-24.1, tonemap 8.6-8.9, FXAA 9.7-9.9, bulb light buffer about 2.
+
+**Decided by the data**
+- REJECTED: R11F_G11F_B10F buffer. Gains about 1 FPS alone and visibly tints white cards and wood yellow-green.
+- REJECTED: drawing everything fresh (13.5 FPS). The ready-made background stays.
+- No gain: 1024 textures, background inside the picture. Keep 2048.
+- Lighter maths: no visible fault in Alice at 720p (picture very slightly darker). Dark diamond and tray are the attract mode blinking, also seen in 4 runs with normal maths.
+
+**Bugs found**
+- FXAA=0 shows the table mirrored: the Y flip (patch 12) sits only in DrawFullscreenTexturedQuad; with FXAA off the tonemap quad is the last pass. Affects no shipped table (all use FXAA=1). To fix.
+- Main thread is not kept on a fast core: Fireball and Abra Ca Dabra ran it on cores 0-3 (1200 MHz) for part or all of the readings. Alice's first run was on core 4.
+
+**Tables played by hand (r14 settings, r16 engine)**
+- Fireball: avg 19.9, min 18.8, max 21.0. Backglass redrawn 5-16 times a second; calm third 20.5 FPS, busy third 19.5 FPS.
+- Abra Ca Dabra: avg 14.6, min 13.7, max 15.4. CPU "submit" 48-50 ms per frame against 5.5 on Alice, 5 buffer updates per frame, mali-utility thread at 35%. Likely the driver copying a large shared vertex buffer on each small update; not proven yet.
+- Both clean: no flip failures, temperature 54C max, about 600 MB free.
