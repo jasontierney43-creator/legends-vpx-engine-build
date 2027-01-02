@@ -951,3 +951,8 @@ Source commit 1f107af. Screens found by lu_screens (4KP, HA9919, two-screen cabi
 - Always on: the FPS line also counts for how many refreshes each picture stayed (1/2/3/4+).
 - Checked before shipping: 87 of 87 drawing programs compile and link in 32 and 16 bit; series logic with a stand-in engine (crash and early stop included); 8 files read back from the stick.
 - Changed on the stick: engine-3399/VPinballX_GL (r14 -> r16) and the new tile. Unchanged: every 4KP file, all engine-3399 libraries. NOT yet run on a cabinet.
+
+### r16 speed test, first try on the RK3399: all 16 runs ended before the table loaded
+- Cause (Claude's omission): the run folders had no gamecontrollerdb.txt. VPX then copies it with std::filesystem::copy, the USB drive answers "Operation not permitted", and VPX ends. Nothing about the tested settings was measured.
+- LOCKED: every settings folder (PrefPath) on the USB drive must already hold gamecontrollerdb.txt and VPinballX.ini. These are the only two files VPX copies this way.
+- Fix: the test tile writes the file into each run folder itself, and ends the series when the first two runs fail, with the reason in RESULTS.txt. Only lu01-speedtest.elf changed (md5 5269f3ea0cb1c979638d6a5e8b9805e6). The engine r16 is unchanged.
