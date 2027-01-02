@@ -943,3 +943,11 @@ Source commit 1f107af. Screens found by lu_screens (4KP, HA9919, two-screen cabi
 - Temperature 42C max, about 900 MB free, loading 17 s. libudev is present on the cabinet, so the stand-in was not used.
 - Backglass costs 7-36 ms of GPU each time it changes, but it changes rarely (0 to 2 per second).
 - No per-pass GPU timing in this build, so which effect costs most is not known yet.
+
+## 2027-01-01 23:45: r16, self-running speed test for the RK3399 (tile lu01-speedtest)
+- Jason's floor for the 3399: 1280x720 at a locked 30 FPS. 540p and 360p runs are measurements only.
+- 16 runs of Alice, settings in lu01/data-speedtest-3399/plan.txt, results in RESULTS.txt, one folder per run with log and picture.
+- New engine switches, all from the environment, so no other tile is affected: LU_TEST_DETAIL (time per step and object), LU_TEST_HALF (16-bit pixel programs), LU_TEST_TILE (background drawn inside the picture, depth not written out), LU_TEST_SMALLBUF (R11F_G11F_B10F instead of RGBA16F), LU_TEST_NOSTATIC, LU_TEST_LOCK (30 FPS lock).
+- Always on: the FPS line also counts for how many refreshes each picture stayed (1/2/3/4+).
+- Checked before shipping: 87 of 87 drawing programs compile and link in 32 and 16 bit; series logic with a stand-in engine (crash and early stop included); 8 files read back from the stick.
+- Changed on the stick: engine-3399/VPinballX_GL (r14 -> r16) and the new tile. Unchanged: every 4KP file, all engine-3399 libraries. NOT yet run on a cabinet.
