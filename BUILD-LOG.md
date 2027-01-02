@@ -890,3 +890,15 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
 - Loading pictures: playfield only. Display control refused for the first 2.2 s on every run; the DMD and backglass are not opened until the table is running. To fix in r12.
 - SSF bug found on Alien Star: 13 sounds fail to load with Sound3D=5 (BASS error 21). They match stereo recordings; BASS 3D sounds must be mono. Judge Dredd has 15 stereo sounds and Game Show v1.29 has 31, so SSF must not go on for all tables until the engine handles stereo files.
 - Alien Star and Game Show wheel icons remade from cabinet screenshots and put on the stick.
+
+## VPX Liberty r12 (2027-01-01, on the stick, not yet played)
+Engine md5 fba5af292f737f2cf468e48e828030f4, source commit fcac2fc.
+- Loading pictures: DMD and backglass now go up together with the playfield, through the engine's own display file. The useless 2 s wait at start is gone.
+- Surround: stereo sounds are mixed to one channel at load. Tested with the real BASS library: 15 of 15 Judge Dredd stereo sounds failed the old way and load the new way.
+- New setting [Standalone] LuSurround: 1 = SSF if the cabinet plays with 6 or more channels, else stereo, decided at every start; 0 = always stereo. Set to 1 for every table.
+- Judge Dredd: BackBufferScale 0.666666 -> 0.5 (1080p), Jason's choice; differs from LU. LuPullLaunch = 1.
+- No longer built: the RK3588-only engine (no gain measured).
+- New tiles: lu01-alice, lu01-fireball, lu01-abracadabra. All table and backglass files match LU's checksums. LU's own view settings and picture sizes.
+
+## VPX Liberty r13 (built for both boards, NOT on the stick)
+Source commit 1f107af. Screens found by lu_screens (4KP, HA9919, two-screen cabinets), tested against 5 simulated cabinets. Starts without gbm_bo_create_with_modifiers, which the RK3399 driver r18p0 does not have. Logs glibc version and memory.
