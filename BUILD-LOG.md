@@ -1020,3 +1020,13 @@ Engine source 8915ca7, launcher later in the same branch. `lu01/engine-3399/VPin
 - r18 driver: loads, makes a context, aborts inside the driver right after the 4 screen buffers, both runs. Dropped.
 
 - 2027-01-02 10:40: lighter maths switched off (LuLighterMaths = 0) in the three RK3399 table tiles on the stick, at Jason's OK. Settings only; engine-3399 still 9c751cea, 4KP engine still fba5af29. Next: he plays all three; read speed and pictures from their logs.
+
+### RK3399, Jason playing, lighter maths OFF (2027-01-02 ~10:45, r17, 720p; first 6 s left out)
+| | avg FPS | lowest second | pictures on time | chip load avg | painted avg |
+|---|---|---|---|---|---|
+| Alice (51 s) | 58.8 | 50.9 | 98.4 % | 60 % | 11 % |
+| Fireball (136 s) | 59.0 | 49.1 | 98.7 % | 46 % | 8 % |
+| Abra Ca Dabra (97 s) | 58.2 | 30.8 | 97.9 % | 33 % | 3 % |
+- Pictures right: Abra's plastics glow, Alice's L/I/C bumpers lit. So both faults came from lighter maths.
+- Chip load with the (repaired) lighter maths in the self-test: Alice 51 (painted 8), Fireball 52 (9), Abra 36 (4). No gain visible. The old form was fast (Alice whole redraw 50.2 against 27.9) but wrong on other tables. To be worth it, it must be redone and judged on the real chip.
+- Dips: Alice only in the light show before/after a game (24-28 % painted, 14-18 areas). Abra two bursts of 2 s with 15-37 % painted, 350-500 draws, submit 25 ms: the main program sending objects is the limit there, not the maths. Fireball single late pictures, cause not known.
