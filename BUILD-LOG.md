@@ -902,3 +902,12 @@ Engine md5 fba5af292f737f2cf468e48e828030f4, source commit fcac2fc.
 
 ## VPX Liberty r13 (built for both boards, NOT on the stick)
 Source commit 1f107af. Screens found by lu_screens (4KP, HA9919, two-screen cabinets), tested against 5 simulated cabinets. Starts without gbm_bo_create_with_modifiers, which the RK3399 driver r18p0 does not have. Logs glibc version and memory.
+
+## RK3399 cabinet facts (Cabinet Check build 1, 2027-01-01, HA8819, firmware 53.75.15)
+- glibc 2.29, libstdc++ up to GLIBCXX_3.4.25, Buildroot 2018.02, kernel 4.4.194, libdrm present. The engine needs glibc 2.34/2.35.
+- 2.0 GB memory, 1.43 GB available at app start. GPU Mali-T860 4 cores, 800 MHz, governor performance. CPU 2 x 1.8 GHz + 4 x 1.3 GHz.
+- Driver r14p0 (wayland variant linked; the front end names the gbm variant "for application"). No gbm_bo_create_with_modifiers.
+- Screens: DSI-1 91 / controller 64 / layer 58 = playfield; eDP-1 93 / controller 83 / layer 80 = backglass. Atomic available.
+- The menu keeps control of the display (drmSetMaster: EINVAL for 12 s). The AtGames SDK never asks for it and draws anyway. LOCKED: do not wait for or require DRM master on the 3399.
+- Buttons, D-pad, plunger (0..65): same numbers as the 4KP. HOME = 316.
+- USB drive is mounted noexec. Sound card is a 2-channel codec (rt5651), so LuSurround gives stereo there.
