@@ -1002,3 +1002,19 @@ Engine source 8915ca7, launcher later in the same branch. `lu01/engine-3399/VPin
 - Off-cabinet test (x86 build, software drawing, 16-bit numbers honoured), tables playing themselves, quick repaint against full repaint: Alice 178+ checks, Fireball 183+, Abra Ca Dabra 277+, none wrong. Painted in play: Alice about 12-29 %, Fireball 13 %, Abra 5 %. Speed cannot be judged there.
 - NOT testable off-cabinet: chip edge smoothing, the ARM form of the read-back, real speed.
 - Tests: `lu01-speedtest` 34 runs, 3 tables play themselves, per-picture work against 16.33 / 32.7 ms, picture check on the real chip, speed limits, chip counters (asked, not forced). `lu01-driver18`: Mali r18p0 user driver (Rockchip, md5 0bd0d3086ca8a5226c1ff06769aff61d, needs glibc 2.17) from the stick, in memory only, tried in a child process; 13 runs. Cabinet kernel half is r8p0 / interface 10.6. Check the licence terms before sharing Liberty with it.
+
+### r17 cabinet results, RK3399 (2027-01-02, 34 runs, tables playing themselves, 800 MHz throughout, 36-47 C)
+| 720p, average FPS | Alice | Fireball | Abra Ca Dabra |
+|---|---|---|---|
+| as before (r14 settings) | 25.0 | 20.2 | 14.2 |
+| the six savings | 27.9 | 19.7 | 13.8 |
+| six + only what changed | 59.5 | 59.5 | 59.3 |
+| six + finish in the chip | 29.5 | 20.5 | 12.9 |
+| six + both | 59.2 | 58.9 | 59.0 |
+| 1080p, six + only what changed | 56.7 | 55.8 | 58.7 |
+- Redraw only what changed is the gain. Shown after exactly one refresh: 1126 of 1131 / 1127 of 1132 / 1117 of 1127. Work within 16.33 ms: 79 / 83 / 96 %. Picture check on the real chip (both on): 0 of 79 wrong.
+- Chip counters are allowed. Chip active at 60 FPS: Alice 44 %, Fireball 55 %, Abra 36 % (one 2 s sample each).
+- FAULT: lighter maths still removes the glow of Abra's plastics on the real chip (all 7 pictures with it, none of 3 without). The fix only worked with Mesa. Alice's L/I/C bumpers are also dark in every lighter-maths picture looked at; not proven. The picture check cannot see this: both sides use the same maths. With the fix it is also slow (Alice six: 27.9 against 50.2 the old way). Plan: lighter maths off. "Only what changed" without it has NOT been measured.
+- Finish in the chip: possible on r14, no useful gain; stays off. Its "chip" times are not reliable (29.5 FPS with 5.8 ms).
+- Chip smoothing 4x: works, Alice 58.1. Steady 30 at 1080p with it: 28.2 / 29.4 / 29.9. Soft shadows 13.5, reflections 25.9 (neither uses only-what-changed).
+- r18 driver: loads, makes a context, aborts inside the driver right after the 4 screen buffers, both runs. Dropped.
