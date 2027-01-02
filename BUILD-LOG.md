@@ -866,3 +866,19 @@ Jason asked for these to be noted in case LU did something for a reason. Check h
 **Checked off-cabinet only:** music control against real audio/video files, D-pad logic, picture scaling, compile. **Not yet proven on the cabinet:** the loading screen's display hand-over, the g13 driver, callout ducking in Stranger Things.
 
 **Planned next (Jason):** HDP support; then a table manager that lists LU's tables with pictures, sends the user to the download pages and packs the files to the stick over wifi; one small self-contained folder per table with one shared engine.
+
+### r10 cabinet results -- 2027-01-01 evening
+- Judge Dredd: normal 53.5 fps; with the g13p0 driver 55-57 in the same scene, then 60 (the normal tile reached 58 there). GPU 99% in both. LU lists 56.
+- Stranger Things: normal 60.0, processor build 60.0; same main-thread load (63%) and same work per frame (10.4 ms). **The processor build gives no gain.** Against r9 both are lighter (15.2 -> 10.4 ms per frame); the PUP loop fix is the likely cause, not proven.
+- PUP volume, pause and resume act on playing music (log).
+- **Loading screen never showed.** Cause: `SDL_Init(VIDEO)` ran before `SplashShow`, and a DRM file opened while someone else is master can never be given master later without root, so the retry was useless.
+- **D-pad never reached VPX.** VPX opens only the first joystick ("ATG game console"); no hat event came from it. Front NUDGE did not launch because r10 had put it back to nudging.
+- Note: `logs/output.txt` is appended by every run. Always split by run before averaging.
+
+## VPX Liberty r11 -- 2027-01-01
+**Changed:** both engine files; four wheel icons now use the real table pictures taken on the cabinet.
+- `SplashShow` runs before `SDL_Init`, reopens the device for every try (max 2 s) and logs who holds the display; any screen not reached early gets its picture when the engine opens it.
+- `lu_dpad`: D-pad read from every input device (hat, arrow keys, d-pad buttons); every press logged with its device as `[lu-input]`.
+- `LuPullLaunch` ([Standalone], **off**): a fast plunger release also presses the launch button. Waiting for Jason's yes.
+**Unchanged:** all libraries, tables, ROMs, settings, launchers, loading pictures, driver folder.
+**md5:** VPinballX_GL 90d57a6e079517d2865e381ac3ee7108, VPinballX_GL-a76 6c5f6782925d3d9f66757e0f783d4b5c (read back from the stick). CI run 53233850042.
