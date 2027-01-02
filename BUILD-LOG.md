@@ -911,3 +911,27 @@ Source commit 1f107af. Screens found by lu_screens (4KP, HA9919, two-screen cabi
 - The menu keeps control of the display (drmSetMaster: EINVAL for 12 s). The AtGames SDK never asks for it and draws anyway. LOCKED: do not wait for or require DRM master on the 3399.
 - Buttons, D-pad, plunger (0..65): same numbers as the 4KP. HOME = 316.
 - USB drive is mounted noexec. Sound card is a 2-channel codec (rt5651), so LuSurround gives stereo there.
+
+## 2027-01-01 (late evening): r14, first VPX Liberty build for the RK3399 (HA8819)
+
+**Cabinet check build 2 (run twice, same results)**
+- Playfield (connector 91): 1280x720 enlarged to 1920x1080 by the screen hardware is accepted; engine-style atomic flips 59.4 to 59.6 per second, 0 refused.
+- Backglass (connector 93): enlarging is refused (ERANGE). Full 1920x1080 only.
+- Plunger: pullrod_gsensor axis 25 moved 0 to 65.
+- USB drive is noexec: programs and libraries are refused from it; /tmp allows both (979 MB free).
+
+**LOCKED for the RK3399 (each one reintroduces a solved problem if changed)**
+- Do not wait for or require DRM master. Engine and launcher skip it; `SDL_KMSDRM_REQUIRE_DRM_MASTER=0` must be set or SDL refuses the screen.
+- Backglass plane scale is forced to 1.0.
+- Engine and libraries run from /tmp/vpx-liberty/engine, never from the USB drive.
+- Build on glibc 2.28 (workflow build-vpx-lu-3399, manylinux_2_28). No system library is shipped.
+
+**What changed**
+- Engine r14: the rules above, only when the board is an rk3399.
+- SDL (3399 build only): 12 driver functions not proven on that cabinet became optional (lu-engine/sdl_old_gbm.py).
+- Launcher (Alice, Fireball and Abra Ca Dabra tiles only): picks engine-3399 and data-<table>-3399 on an rk3399; the RK3588 path is the same as before.
+- FFmpeg (3399 build only): trimmed to the formats PUP packs use; no PNG video decoder.
+- libudev: whether the cabinet has it is unknown; an empty stand-in is used only if it is missing, and the launch log says which.
+
+**Unchanged:** the 4KP engine (r12) and the five other tiles.
+**State:** on the stick, 36 of 36 files read back with matching md5. NOT yet run on a cabinet.
